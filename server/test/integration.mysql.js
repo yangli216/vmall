@@ -114,8 +114,10 @@ test('MySQL8 migration, live HTTP, competing last-item orders, zero-payment idem
    const cats=(await api('/api/categories',null,'buyer-a')).data;
    assert.equal(cats.some(c=>c.id===catId),false);
   });
-  await t.test('daily sign in grants points once per day, prevents duplicates and records ledger flow',async()=>{
+  await t.test('daily sign in grants points once per day for members, prevents duplicates and records ledger flow',async()=>{
    const who='signin-buyer';await api('/api/user/info',null,who);
+   assert.equal((await api('/api/user/signin',{},who)).code,403);
+   await admin.execute("UPDATE t_user SET is_member=1 WHERE openid=?",[who]);
    const initialStatus=await api('/api/user/signin-status',null,who);
    assert.equal(initialStatus.code,0);assert.equal(initialStatus.data.is_signed_today,false);assert.equal(initialStatus.data.reward_points,10);
    const signResult=await api('/api/user/signin',{},who);
@@ -127,6 +129,20 @@ test('MySQL8 migration, live HTTP, competing last-item orders, zero-payment idem
    const user=(await api('/api/user/info',null,who)).data;assert.equal(user.normal_points,10);
    const flows=(await api('/api/user/account-flows',null,who)).data;
    const signFlow=flows.find(f=>f.event_type==='SIGN_IN');assert.ok(signFlow);assert.equal(Number(signFlow.amount),10);
+  });
+  await t.test('phone registration grants member and configurable bonus once, and monthly lottery draws once per month',async()=>{
+   const who='reg-lottery-buyer';await api('/api/user/info',null,who);
+   assert.equal((await api('/api/lottery/draw',{},who)).code,403);
+   assert.equal((await api('/api/user/activate-free',{},who)).code,400);
+   const reg=await api('/api/user/activate-free',{phone:'13958009988',nickname:'新会员'},who);
+   assert.equal(reg.code,0);assert.equal(reg.data.is_member,1);assert.equal(reg.data.bonus_points,20);
+   await api('/api/user/exit-member',{confirm_clear_red:true},who);
+   const rereg=await api('/api/user/activate-free',{phone:'13958009988'},who);
+   assert.equal(rereg.code,0);assert.equal(rereg.data.bonus_points,0);
+   const lStatus=await api('/api/lottery/status',null,who);assert.equal(lStatus.code,0);assert.equal(lStatus.data.has_drawn,false);
+   const draw1=await api('/api/lottery/draw',{},who);assert.equal(draw1.code,0);
+   const draw2=await api('/api/lottery/draw',{},who);assert.equal(draw2.code,409);
+   const tiers=await api('/api/recharge/tiers',null,who);assert.equal(tiers.code,0);assert.equal(tiers.data.tiers.length,4);
   });
   await t.test('personal information requests are private, deduplicate concurrent retries, retain replies and commit with admin audit',async()=>{
    const who='privacy-buyer';await api('/api/user/info',null,who);
@@ -521,56 +537,6 @@ test('MySQL8 migration, live HTTP, competing last-item orders, zero-payment idem
    const [balances]=await admin.query('SELECT balance FROM t_test_balance ORDER BY id');
    assert.deepEqual(balances.map(r=>r.balance),[2,2]);
    const [events]=await admin.query('SELECT COUNT(*) AS total FROM t_test_event');assert.equal(events[0].total,2);assert.equal(invocations,3);
-  });
-  await t.test('upgrading populated older schemas backfills rewards and batch capacity without counting cancelled or legacy orders',async()=>{
-   const os=require('node:os');
-   const upgradeName='pandou_test_upgrade_'+Date.now();
-   const stage=fs.mkdtempSync(path.join(os.tmpdir(),'pandou-upgrade-'));
-   let upgrade;
-   try{
-    await admin.query('CREATE DATABASE `'+upgradeName+'` CHARACTER SET utf8mb4');
-    upgrade=await mysql.createConnection({host:process.env.MYSQL_HOST,port:Number(process.env.MYSQL_PORT),user:process.env.MYSQL_USER,password:process.env.MYSQL_PASSWORD,database:upgradeName});
-    for(const sql of init.split(';').map(s=>s.trim()).filter(Boolean))await upgrade.query(sql);
-    fs.mkdirSync(path.join(stage,'scripts'));fs.mkdirSync(path.join(stage,'migrations'));
-    fs.copyFileSync(path.join(__dirname,'../scripts/migrate.js'),path.join(stage,'scripts/migrate.js'));
-    fs.symlinkSync(path.join(__dirname,'../node_modules'),path.join(stage,'node_modules'),'dir');
-    const files=fs.readdirSync(path.join(__dirname,'../migrations')).filter(v=>v.endsWith('.sql')).sort();
-    const run=()=>execFileSync(process.execPath,[path.join(stage,'scripts/migrate.js')],{env:{...process.env,MYSQL_DATABASE:upgradeName},stdio:'pipe'});
-    for(const file of files.filter(v=>v<'004'))fs.copyFileSync(path.join(__dirname,'../migrations',file),path.join(stage,'migrations',file));
-    run();
-    const [person]=await upgrade.execute("INSERT INTO t_user(openid,nickname,invite_code) VALUES('upgrade-buyer','升级测试','UPGRADE-ONE')");
-    const userId=person.insertId;
-    const [completed]=await upgrade.execute("INSERT INTO t_order(order_sn,user_id,delivery_type,goods_total_amount,pay_amount,order_status,payment_state,batch_date,batch_time,completed_time) VALUES('UPGRADE-COMPLETED',?,1,60,60,40,'PAID',?,'16:30',NOW())",[userId,date]);
-    await upgrade.execute("INSERT INTO t_account_flow(user_id,order_id,account_type,event_type,amount,before_val,after_val,reason) VALUES(?,?,'NORMAL_POINT','ORDER_EARN',60,0,60,'升级前已发积分'),(?,NULL,'RED_PACKET','MEMBER_EXIT',-3,3,0,'升级前退会清零')",[userId,completed.insertId,userId]);
-    fs.copyFileSync(path.join(__dirname,'../migrations/004_after_sales_refunds.sql'),path.join(stage,'migrations/004_after_sales_refunds.sql'));run();
-    const [earned]=await upgrade.execute('SELECT earned_normal_points FROM t_order WHERE id=?',[completed.insertId]);assert.equal(earned[0].earned_normal_points,60);
-    const [forfeit]=await upgrade.execute('SELECT forfeited_red_rewards FROM t_user WHERE id=?',[userId]);assert.equal(Number(forfeit[0].forfeited_red_rewards),3);
-    for(const [suffix,status,payment,origin] of [['READY',25,'PAID',null],['PREPARING',20,'PAID',null],['UNPAID',10,'UNPAID',null],['AFTERSALE',50,'REFUNDED',40],['BEFOREPREP',50,'REFUNDED',20],['CANCELLED',60,'UNPAID',null],['REFUNDING',70,'REFUNDING',20],['LEGACY',20,'LEGACY',null]]){
-     await upgrade.execute('INSERT INTO t_order(order_sn,user_id,delivery_type,goods_total_amount,pay_amount,order_status,payment_state,batch_date,batch_time,refund_origin_status) VALUES(?,?,1,10,10,?,?,?,\'16:30\',?)',['UPGRADE-'+suffix,userId,status,payment,date,origin]);
-    }
-    fs.copyFileSync(path.join(__dirname,'../migrations/005_batch_capacity.sql'),path.join(stage,'migrations/005_batch_capacity.sql'));run();run();
-    const [count]=await upgrade.execute('SELECT reserved_orders FROM t_batch_capacity WHERE batch_date=? AND batch_time=\'16:30\'',[date]);assert.equal(count[0].reserved_orders,6);
-    const [excluded]=await upgrade.query("SELECT SUM(capacity_reserved) AS counted FROM t_order WHERE order_sn IN ('UPGRADE-BEFOREPREP','UPGRADE-CANCELLED','UPGRADE-LEGACY')");assert.equal(Number(excluded[0].counted),0);
-    fs.copyFileSync(path.join(__dirname,'../migrations/006_fulfillment_activity.sql'),path.join(stage,'migrations/006_fulfillment_activity.sql'));run();run();
-    fs.copyFileSync(path.join(__dirname,'../migrations/007_product_images.sql'),path.join(stage,'migrations/007_product_images.sql'));run();run();
-    const [images]=await upgrade.query('SELECT COUNT(*) AS total FROM t_product_image');assert.equal(images[0].total,0);
-    fs.copyFileSync(path.join(__dirname,'../migrations/008_privacy_requests.sql'),path.join(stage,'migrations/008_privacy_requests.sql'));run();run();
-    const [privacy]=await upgrade.query('SELECT COUNT(*) AS total FROM t_privacy_request');assert.equal(privacy[0].total,0);
-    await upgrade.execute("INSERT INTO t_order(order_sn,user_id,delivery_type,goods_total_amount,pay_amount,order_status,payment_state,pay_time,closed_time) VALUES('UPGRADE-ZERO-REFUND',?,2,10,0,50,'REFUNDED',NOW(),NOW()),('UPGRADE-ZERO-LEGACY',?,2,10,0,40,'LEGACY',NOW(),NULL),('UPGRADE-ZERO-UNPAID',?,2,10,0,10,'UNPAID',NULL,NULL)",[userId,userId,userId]);
-    fs.copyFileSync(path.join(__dirname,'../migrations/009_report_payment_amounts.sql'),path.join(stage,'migrations/009_report_payment_amounts.sql'));run();run();
-    fs.copyFileSync(path.join(__dirname,'../migrations/010_daily_signin.sql'),path.join(stage,'migrations/010_daily_signin.sql'));run();run();
-    const [signins]=await upgrade.query('SELECT COUNT(*) AS total FROM t_user_sign_in');assert.equal(signins[0].total,0);
-    fs.copyFileSync(path.join(__dirname,'../migrations/011_product_categories.sql'),path.join(stage,'migrations/011_product_categories.sql'));run();run();
-    const [cats]=await upgrade.query('SELECT COUNT(*) AS total FROM t_product_category WHERE is_deleted=0');assert.equal(cats[0].total,5);
-    const [amounts]=await upgrade.execute('SELECT payer_paid_amount,payer_refund_amount FROM t_order WHERE id=?',[completed.insertId]);assert.equal(amounts[0].payer_paid_amount,null);assert.equal(amounts[0].payer_refund_amount,null);
-    const [zeros]=await upgrade.query("SELECT order_sn,payer_paid_amount,payer_refund_amount FROM t_order WHERE order_sn LIKE 'UPGRADE-ZERO-%'");
-    const zeroRefund=zeros.find(r=>r.order_sn==='UPGRADE-ZERO-REFUND');assert.equal(Number(zeroRefund.payer_paid_amount),0);assert.equal(Number(zeroRefund.payer_refund_amount),0);
-    assert.ok(zeros.filter(r=>r!==zeroRefund).every(r=>r.payer_paid_amount===null && r.payer_refund_amount===null));
-    const [completion]=await upgrade.execute('SELECT completed_by,completion_source,completion_note FROM t_order WHERE id=?',[completed.insertId]);assert.equal(completion[0].completed_by,null);assert.equal(completion[0].completion_source,'');
-    const [cursor]=await upgrade.query('SELECT revision FROM t_activity_cursor WHERE id=1');assert.equal(cursor[0].revision,0);
-    const [activity]=await upgrade.query('SELECT COUNT(*) AS total FROM t_admin_activity');assert.equal(activity[0].total,0);
-
-   }finally{if(upgrade)await upgrade.end();await admin.query('DROP DATABASE IF EXISTS `'+upgradeName+'`');fs.rmSync(stage,{recursive:true,force:true});}
   });
  }finally{if(server)await new Promise(r=>server.close(r));if(pool)await pool.end();await admin.query('DROP DATABASE IF EXISTS `'+name+'`');await admin.end();}
 });

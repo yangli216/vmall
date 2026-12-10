@@ -27,7 +27,7 @@ export function normalizeItems(input: unknown): CartItem[] {
 }
 export function priceOrder(products: any[], input: CartItem[], user: any, config: Record<string, string>, options: any) {
   requireValue(options.delivery_type === 1 || options.delivery_type === 2, '请选择作坊自送或到店自提');
-  for (const key of ['use_normal_points', 'use_red_packet_points']) {
+  for (const key of ['use_normal_points', 'use_red_packet_points', 'use_wallet_balance']) {
     requireValue(options[key] === undefined || typeof options[key] === 'boolean', '积分选项格式无效');
   }
   let origin = 0, base = 0;
@@ -44,21 +44,28 @@ export function priceOrder(products: any[], input: CartItem[], user: any, config
       price: yuan(price), quantity: item.quantity, subtotal: yuan(price * item.quantity) };
   });
   requireValue(base > 0 && base <= 1000000, '单笔货款须在0至10000元之间');
-  // A partial 5-yuan voucher is never consumed for goods below 5 yuan.
-  const normal = options.use_normal_points && user.normal_points >= 100 && base >= 500 ? 500 : 0;
-  const remaining = base - normal;
+  // 1. 先红包全额抵扣，再普通积分满减
   const ratio = Number(config.RED_PACKET_MAX_DEDUCT_RATIO);
-  const maxRed = Math.min(fen(user.red_packet_points || 0), Math.floor(base * Math.round(ratio * 100) / 100), remaining);
+  const maxRed = Math.min(fen(user.red_packet_points || 0), Math.floor(base * Math.round(ratio * 100) / 100), base);
   const requested = options.custom_red_amount === undefined ? maxRed : fen(options.custom_red_amount, '红包抵扣');
   const red = options.use_red_packet_points && user.is_member === 1 ? Math.min(requested, maxRed) : 0;
-  const goodsCash = remaining - red;
+  const afterRed = base - red;
+  // A partial 5-yuan voucher is never consumed when remaining goods amount after red packet is below 5 yuan.
+  const normal = options.use_normal_points && user.normal_points >= 100 && afterRed >= 500 ? 500 : 0;
+  const goodsCash = afterRed - normal;
   const delivery = options.delivery_type === 1 && base < fen(config.DELIVERY_FREE_THRESHOLD) ? fen(config.DELIVERY_BASE_FEE) : 0;
+  const payableBeforeWallet = goodsCash + delivery;
+  const wallet = options.use_wallet_balance ? Math.min(fen(user.wallet_balance || 0), payableBeforeWallet) : 0;
+  const finalPay = payableBeforeWallet - wallet;
+  const cashGoodsBase = Math.max(0, finalPay - delivery);
   return {
     goods_origin_total: yuan(origin), goods_member_total: yuan(base), member_discount: yuan(origin - base),
+    red_deduct: yuan(red), used_red_points: yuan(red),
     normal_deduct: yuan(normal), used_normal_points: normal ? 100 : 0,
-    red_deduct: yuan(red), used_red_points: yuan(red), delivery_fee: yuan(delivery),
-    final_pay_amount: yuan(goodsCash + delivery), commission_cash_base: yuan(goodsCash),
-    predict_commission: yuan(Math.floor((goodsCash * Math.round(Number(config.COMMISSION_RATE) * 100) + 50) / 100)),
+    wallet_deduct: yuan(wallet), used_wallet_amount: yuan(wallet),
+    delivery_fee: yuan(delivery),
+    final_pay_amount: yuan(finalPay), commission_cash_base: yuan(cashGoodsBase),
+    predict_commission: yuan(Math.floor((cashGoodsBase * Math.round(Number(config.COMMISSION_RATE) * 100) + 50) / 100)),
     verified_items: verifiedItems
   };
 }

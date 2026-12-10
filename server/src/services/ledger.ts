@@ -1,13 +1,13 @@
 import { PoolConnection } from 'mysql2/promise';
 import { requireValue } from '../domain/errors';
 import { fen, yuan } from '../domain/pricing';
-export async function changeBalance(conn: PoolConnection, userId: number, kind: 'NORMAL_POINT' | 'RED_PACKET', delta: number, event: string, orderId: number | null, reason: string, operatorId: number | null = null) {
-  const field = kind === 'NORMAL_POINT' ? 'normal_points' : 'red_packet_points';
+export async function changeBalance(conn: PoolConnection, userId: number, kind: 'NORMAL_POINT' | 'RED_PACKET' | 'WALLET', delta: number, event: string, orderId: number | null, reason: string, operatorId: number | null = null) {
+  const field = kind === 'NORMAL_POINT' ? 'normal_points' : kind === 'WALLET' ? 'wallet_balance' : 'red_packet_points';
   const [rows]: any = await conn.execute(`SELECT ${field} AS balance FROM t_user WHERE id = ? FOR UPDATE`, [userId]);
   requireValue(rows.length > 0, '账户不存在', 404);
   const before = kind === 'NORMAL_POINT' ? Number(rows[0].balance) : fen(rows[0].balance);
   const after = before + delta;
-  requireValue(Number.isSafeInteger(delta) && after >= 0, '账户余额不足', 409);
+  requireValue(Number.isSafeInteger(delta) && delta !== 0 && after >= 0, '账户余额不足', 409);
   const format = (v: number) => kind === 'NORMAL_POINT' ? String(v) : yuan(v);
   await conn.execute(`UPDATE t_user SET ${field} = ? WHERE id = ?`, [format(after), userId]);
   await conn.execute(`INSERT INTO t_account_flow (user_id, order_id, account_type, event_type, amount, before_val, after_val, reason, operator_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,

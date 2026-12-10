@@ -636,3 +636,55 @@
 
 /* 两个分享入口在窄屏下保持同宽 */
 .share-actions-row .btn-share-channel { grid-column: 1 / -1; width: 100% !important; box-sizing: border-box; }
+
+/* 新客态一键成为会员入口 */
+.guest-cta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+.guest-bonus-pill {
+  background: #FFF7ED;
+  border: 1rpx solid #FDBA74;
+  color: #C2410C;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 12rpx 16rpx;
+  border-radius: 12rpx;
+  text-align: center;
+}
+.btn-become-member {
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #F97316 0%, #D9480F 100%) !important;
+  color: #FFFFFF !important;
+  font-size: 28rpx !important;
+  font-weight: 700;
+  padding: 22rpx 0 !important;
+  line-height: 1.4 !important;
+  border-radius: 18rpx;
+  border: 0;
+  box-shadow: 0 6rpx 18rpx rgba(217, 72, 15, 0.22);
+}
+.btn-become-member::after { border: none; }
+.btn-browse-dishes {
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
+  background: #FFFFFF !important;
+  color: #9A5B23 !important;
+  font-size: 25rpx !important;
+  font-weight: 600;
+  padding: 18rpx 0 !important;
+  line-height: 1.4 !important;
+  border-radius: 16rpx;
+  border: 1.5rpx solid #E7D5C0;
+}
+.btn-browse-dishes::after { border: none; }
+
+/* 试算滑块左右对齐 */
+.slider-block slider {
+  margin: 12rpx 0 !important;
+}

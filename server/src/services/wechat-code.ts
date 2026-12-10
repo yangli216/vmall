@@ -54,3 +54,26 @@ export class WechatCodes {
   }
 }
 export const inviteCodes=new WechatCodes();
+
+export async function resolveWechatPhoneNumber(code: string, transport: typeof fetch = fetch): Promise<string> {
+  requireValue(typeof code === 'string' && code.trim().length > 0 && code.length <= 256, '缺少有效的微信手机号授权凭证');
+  requireValue(process.env.WECHAT_OPENAPI_ENABLED === 'true', '当前环境未启用微信手机号快捷授权，请直接输入手机号', 503);
+  try {
+    const response = await transport('http://api.weixin.qq.com/wxa/business/getuserphonenumber', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ code: code.trim() })
+    });
+    requireValue(response.ok && Boolean(response.headers.get('x-openapi-seqid')), '微信手机号授权失败，请直接输入手机号', 502);
+    const data: any = await response.json();
+    requireValue(data?.errcode === 0 && typeof data?.phone_info?.purePhoneNumber === 'string', '获取微信手机号失败，请重试或手工输入', 502);
+    const phone = data.phone_info.purePhoneNumber.trim();
+    requireValue(/^1[3-9]\d{9}$/.test(phone), '仅支持中国大陆11位手机号');
+    return phone;
+  } catch (error) {
+    if (error instanceof BusinessError) throw error;
+    throw new BusinessError('获取微信手机号超时或失败，请手工输入手机号', 502);
+  }
+}

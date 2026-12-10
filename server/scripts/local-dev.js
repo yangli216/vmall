@@ -23,7 +23,7 @@ function environment(root=false){
   return {...env,NODE_ENV:'development',ALLOW_DEV_AUTH:'true',PAYMENT_MODE:'mock',SERVICE_MODE:'app',BIND_HOST:'127.0.0.1',
     PORT:String(config.port),MYSQL_HOST:'127.0.0.1',MYSQL_PORT:String(config.mysqlPort),MYSQL_DATABASE:config.database,
     MYSQL_USER:root?'root':config.user,MYSQL_PASSWORD:root?config.rootPassword:config.password,
-    ADMIN_OPENIDS:'wx_dev_local_admin',WECHAT_APP_ID:'wx8e2380dec308d5de',
+    ADMIN_OPENIDS:'wx_dev_local_admin',WECHAT_APP_ID:'wxacd102ff6eab464a',
     WECHAT_OPENAPI_ENABLED:'false',PRODUCT_IMAGE_UPLOAD_ENABLED:'false',DOTENV_CONFIG_PATH:path.join(runtime,'unused.env')};
 }
 function listening(port){return new Promise(resolve=>{const socket=net.connect({host:'127.0.0.1',port});

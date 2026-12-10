@@ -1,10 +1,16 @@
 import { query } from '../db';
 import { requireValue } from '../domain/errors';
 import { fen } from '../domain/pricing';
+import { DEFAULT_LOTTERY_PRIZES, DEFAULT_RECHARGE_TIERS, parseLotteryPrizes, parseRechargeTiers } from '../domain/marketing';
 import { createHash } from 'crypto';
 export const DEFAULT_CONFIG: Record<string, string> = {
-  MEMBER_ENTRY_MODE: 'CONSUME', MEMBER_ENTRY_THRESHOLD: '68.00',
-  RED_PACKET_MAX_DEDUCT_RATIO: '0.50', COMMISSION_RATE: '0.03',
+  MEMBER_ENTRY_MODE: 'FREE', MEMBER_ENTRY_THRESHOLD: '68.00',
+  REGISTER_BONUS_POINTS: '20',
+  SIGNIN_REWARD_POINTS: '10',
+  RED_PACKET_MAX_DEDUCT_RATIO: '1.00', COMMISSION_RATE: '0.03',
+  LOTTERY_ENABLED: '1',
+  LOTTERY_PRIZES: JSON.stringify(DEFAULT_LOTTERY_PRIZES),
+  RECHARGE_TIERS: JSON.stringify(DEFAULT_RECHARGE_TIERS),
   DELIVERY_BASE_FEE: '3.00', DELIVERY_FREE_THRESHOLD: '38.00',
   DELIVERY_AREAS: '', WORKSHOP_ADDRESS: '浙江省杭州市临安区锦城街道临天八弄36号',
   WORKSHOP_LAT: '30.2339', WORKSHOP_LNG: '119.7247', DELIVERY_MAX_KM: '5',
@@ -33,8 +39,22 @@ export function validateConfigs(input: unknown): Record<string, string> {
     requireValue(Object.hasOwnProperty.call(DEFAULT_CONFIG, key), `不允许修改配置：${key}`);
     requireValue(typeof raw === 'string' || typeof raw === 'number', '配置值格式无效');
     const value = String(raw).trim();
-    requireValue(value.length <= 255, '配置值过长');
+    const maxLen = ['LOTTERY_PRIZES', 'RECHARGE_TIERS'].includes(key) ? 1024 : 255;
+    requireValue(value.length <= maxLen, '配置值过长');
     if (key === 'MEMBER_ENTRY_MODE') requireValue(['FREE', 'CONSUME', 'MANUAL'].includes(value), '入会方式无效');
+    if (key === 'REGISTER_BONUS_POINTS') requireValue(/^\d{1,5}$/.test(value) && Number(value) <= 10000, '注册赠送积分须为0至10000整数');
+    if (key === 'SIGNIN_REWARD_POINTS') requireValue(/^\d{1,4}$/.test(value) && Number(value) <= 1000, '每日签到积分须为0至1000整数');
+    if (key === 'LOTTERY_ENABLED') requireValue(['0', '1'].includes(value), '抽奖开关无效');
+    if (key === 'LOTTERY_PRIZES') {
+      const prizes = parseLotteryPrizes(value);
+      result[key] = JSON.stringify(prizes);
+      continue;
+    }
+    if (key === 'RECHARGE_TIERS') {
+      const tiers = parseRechargeTiers(value);
+      result[key] = JSON.stringify(tiers);
+      continue;
+    }
     if (['MEMBER_ENTRY_THRESHOLD', 'DELIVERY_BASE_FEE', 'DELIVERY_FREE_THRESHOLD'].includes(key)) fen(value);
     if (key === 'COMMISSION_RATE' || key === 'RED_PACKET_MAX_DEDUCT_RATIO') {
       requireValue(/^0(\.\d{1,2})?$|^1(\.0{1,2})?$/.test(value), '比例须在0至1之间且最多两位小数');

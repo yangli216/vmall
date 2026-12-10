@@ -32,13 +32,20 @@ test('deployment preflight validates production keys and paths without disclosin
   assert.ok(checkConfiguration(config, '20.1.0').some(v => !v.ok));
 });
 test('migration preflight rejects unapplied, modified and unknown statements', () => {
-  const dir = path.join(__dirname, '../migrations');
-  const rows = fs.readdirSync(dir).filter(v => v.endsWith('.sql')).sort().flatMap(name =>
-    fs.readFileSync(path.join(dir, name), 'utf8').replace(/^\s*--.*$/gm, '').split(';').map(v => v.trim()).filter(Boolean)
-      .map((sql, i) => ({name:`${name}:${i}`, state:'APPLIED', checksum:crypto.createHash('sha256').update(sql).digest('hex')})));
-  assert.ok(migrationChecks(rows).every(v => v.ok));
-  for (const changed of [rows.slice(1), [{...rows[0], state:'STARTED'}, ...rows.slice(1)],
-    [{...rows[0], checksum:'bad'}, ...rows.slice(1)], [...rows, {name:'future:0', state:'APPLIED', checksum:'future'}]]) {
-    assert.ok(migrationChecks(changed).some(v => !v.ok));
+  const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pandou-mig-test-'));
+  try {
+    fs.writeFileSync(path.join(dir, '001_sample.sql'), 'CREATE TABLE t_sample_a (id INT);\nCREATE TABLE t_sample_b (id INT);\n');
+    const rows = fs.readdirSync(dir).filter(v => v.endsWith('.sql')).sort().flatMap(name =>
+      fs.readFileSync(path.join(dir, name), 'utf8').replace(/^\s*--.*$/gm, '').split(';').map(v => v.trim()).filter(Boolean)
+        .map((sql, i) => ({name:`${name}:${i}`, state:'APPLIED', checksum:crypto.createHash('sha256').update(sql).digest('hex')})));
+    assert.ok(migrationChecks(rows, dir).every(v => v.ok));
+    for (const changed of [rows.slice(1), [{...rows[0], state:'STARTED'}, ...rows.slice(1)],
+      [{...rows[0], checksum:'bad'}, ...rows.slice(1)], [...rows, {name:'future:0', state:'APPLIED', checksum:'future'}]]) {
+      assert.ok(migrationChecks(changed, dir).some(v => !v.ok));
+    }
+    assert.ok(migrationChecks([]).every(v => v.ok));
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
   }
 });

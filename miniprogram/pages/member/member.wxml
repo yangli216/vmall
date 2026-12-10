@@ -47,8 +47,8 @@
         <view class="progress-bar-fill" style="width: {{progressPercent}}%"></view>
       </view>
       <view class="upgrade-action-row" wx:if="{{config.MEMBER_ENTRY_MODE === 'FREE'}}">
-        <text class="free-tip">🎉 当前作坊开启「新客免费升级」活动</text>
-        <button class="btn-free-upgrade" bindtap="openRegisterModal">填写资料并免费开通会员</button>
+        <text class="free-tip">🎉 注册/授权手机号即成会员{{config.REGISTER_BONUS_POINTS > 0 ? '，赠送 ' + config.REGISTER_BONUS_POINTS + ' 积分' : ''}}</text>
+        <button class="btn-free-upgrade" bindtap="openRegisterModal">注册/授权手机号开通会员</button>
       </view>
       <view wx:elif="{{userInfo.member_opt_out}}">你已主动退出会员，如需重新开通请联系掌柜。</view>
       <view wx:elif="{{config.MEMBER_ENTRY_MODE === 'MANUAL'}}">当前由掌柜邀请开通会员，可联系掌柜咨询。</view>
@@ -70,17 +70,39 @@
           <text class="signin-streak-badge" wx:if="{{signInInfo.continuous_days > 0}}">连签{{signInInfo.continuous_days}}天</text>
         </view>
         <view class="signin-desc-text">
-          <text wx:if="{{signInInfo.is_signed_today}}">今日已打卡，明日继续领 +{{signInInfo.reward_points || 10}} 分</text>
-          <text wx:else>打卡立赠 +{{signInInfo.reward_points || 10}} 普通积分，下单可抵现</text>
+          <text wx:if="{{signInInfo.is_signed_today}}">今日已打卡，明日继续领 +{{signInInfo.reward_points}} 分</text>
+          <text wx:else>打卡立赠 +{{signInInfo.reward_points}} 普通积分，下单可抵现</text>
         </view>
       </view>
     </view>
     <button 
-      class="btn-signin-action btn-press {{signInInfo.is_signed_today ? 'is-signed' : ''}}" 
-      disabled="{{signInInfo.is_signed_today || signingIn}}" 
+      class="btn-signin-action btn-press {{isMember && signInInfo.is_signed_today ? 'is-signed' : ''}}" 
+      disabled="{{(isMember && signInInfo.is_signed_today) || signingIn}}" 
       loading="{{signingIn}}" 
       bindtap="handleDailySignIn">
-      {{signInInfo.is_signed_today ? '✓ 已签' : '签到 +' + (signInInfo.reward_points || 10)}}
+      {{!isMember ? '注册后签到' : (signInInfo.is_signed_today ? '✓ 已签' : '签到 +' + signInInfo.reward_points)}}
+    </button>
+  </view>
+
+  <!-- 2.5 每月幸运抽奖卡片 -->
+  <view class="signin-section-card lottery-card" wx:if="{{lotteryInfo.enabled}}">
+    <view class="signin-card-main">
+      <view class="signin-icon-box lottery-icon-box">
+        <text class="signin-calendar-icon">🎰</text>
+      </view>
+      <view class="signin-info-col">
+        <view class="signin-title-line">
+          <text class="signin-title">每月幸运抽奖</text>
+          <text class="signin-streak-badge">{{lotteryInfo.draw_month || '本月'}} · 限1次</text>
+        </view>
+        <view class="signin-desc-text">
+          <text wx:if="{{lotteryInfo.has_drawn && lotteryInfo.drawn_record}}">本月已翻中「{{lotteryInfo.drawn_record.prize_label}}」，下月再来</text>
+          <text wx:else>每月免费翻牌 1 次，赢取普通积分好礼</text>
+        </view>
+      </view>
+    </view>
+    <button class="btn-signin-action btn-press {{isMember && lotteryInfo.has_drawn ? 'is-signed' : ''}}" bindtap="openLotteryModal">
+      {{!isMember ? '注册后翻牌' : (lotteryInfo.has_drawn ? '查看结果' : '去翻牌')}}
     </button>
   </view>
 
@@ -91,14 +113,14 @@
     <view class="point-account-card">
       <view class="point-card-header">
         <text class="point-name">普通积分</text>
-        <text class="point-desc">订单完成后赠送</text>
+        <text class="point-desc">多渠道获赠</text>
       </view>
       <view class="point-value-row">
         <text class="point-num">{{userInfo.normal_points || 0}}</text>
         <text class="point-unit">分</text>
       </view>
       <view class="point-rule-tip">
-        有效货款每¥1赠1分，订单完成后到账；100分抵¥5
+        有效货款每¥1赠1分，签到/抽奖/充值可获积分；100分抵¥5
       </view>
       <view class="point-rule-tip" wx:if="{{userInfo.normal_points_debt > 0}}">退款已用奖励待抵回 {{userInfo.normal_points_debt}} 分，后续赠分先抵回</view>
     </view>
@@ -107,16 +129,29 @@
     <view class="point-account-card red-theme">
       <view class="point-card-header">
         <text class="point-name red">推荐红包</text>
-        <text class="point-desc red">仅抵货款</text>
+        <text class="point-desc red">先全额抵扣</text>
       </view>
       <view class="point-value-row">
         <text class="point-num red">¥{{userInfo.red_packet_points || '0.00'}}</text>
       </view>
       <view class="point-rule-tip">
-        好友有效现金货款的 {{config.COMMISSION_RATE * 100}}% · 订单完成后到账
+        好友有效现金货款的 {{commissionRatePercent}}% · 订单完成后到账
       </view>
       <view class="point-rule-tip" wx:if="{{userInfo.red_packet_debt > 0}}">退款已用奖励待抵回 ¥{{userInfo.red_packet_debt}}，后续推荐奖励先抵回</view>
     </view>
+  </view>
+
+  <!-- 3.5 储值余额与固定档位充值 -->
+  <view class="wallet-recharge-card">
+    <view class="wallet-left" bindtap="showAccountFlows">
+      <view class="wallet-label-row">
+        <text class="wallet-title">💳 储值余额</text>
+        <text class="wallet-tag">下单可抵扣</text>
+      </view>
+      <view class="wallet-amount-val">¥{{userInfo.wallet_balance || '0.00'}}</view>
+      <view class="wallet-sub-tip">固定档位充值立赠普通积分</view>
+    </view>
+    <button class="btn-recharge-entry btn-press" bindtap="openRechargeModal">{{!isMember ? '注册后充值 ›' : '充值送积分 ›'}}</button>
   </view>
 
   <!-- 会员专属：推荐好友快捷卡片 (支持转发微信好友与朋友圈) -->
@@ -124,7 +159,7 @@
     <view class="referral-card-header">
       <view class="referral-header-left">
         <text class="referral-tag">街坊推荐</text>
-        <text class="referral-title">推荐好友享 {{config.COMMISSION_RATE * 100}}% 红包</text>
+        <text class="referral-title">推荐好友享 {{commissionRatePercent}}% 红包</text>
       </view>
       <view class="referral-more-link" bindtap="navToPromote">推广中心 ›</view>
     </view>
@@ -276,11 +311,14 @@
   </view>
 
   <!-- 微信个人资料获取与会员注册弹窗 -->
-  <view class="poster-backdrop" wx:if="{{showProfileModal}}">
-    <view class="profile-modal-dialog">
+  <view class="poster-backdrop" wx:if="{{showProfileModal}}" catchtouchmove="preventTouchMove" bindtap="closeProfileModal">
+    <view class="profile-modal-dialog" catchtap="stopBubble">
       <view class="modal-head">
-        <text class="modal-title">{{!isMember && config.MEMBER_ENTRY_MODE === 'FREE' ? '填写资料 · 开通会员' : '完善个人资料'}}</text>
+        <text class="modal-title">{{!isMember && config.MEMBER_ENTRY_MODE === 'FREE' ? '注册会员 · 授权手机号' : '完善个人资料'}}</text>
         <view class="modal-close" bindtap="closeProfileModal">✕</view>
+      </view>
+      <view class="register-bonus-banner" wx:if="{{!isMember && config.MEMBER_ENTRY_MODE === 'FREE' && config.REGISTER_BONUS_POINTS > 0}}">
+        🎉 绑定手机号注册即成会员，立赠 +{{config.REGISTER_BONUS_POINTS}} 积分
       </view>
       <view class="profile-avatar-row">
         <button class="btn-choose-avatar" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
@@ -294,15 +332,98 @@
           <text class="input-label">微信昵称</text>
           <input type="nickname" class="modal-input" placeholder="点击一键填入微信昵称" value="{{editNickname}}" bindchange="onNicknameChange" bindblur="onNicknameBlur" />
         </view>
-        <view class="input-item">
-          <text class="input-label">联系手机</text>
-          <input type="number" maxlength="11" class="modal-input" placeholder="常用手机号（自送/提货联络）" value="{{editPhone}}" bindinput="onPhoneInput" />
+        <view class="input-item input-item-phone">
+          <text class="input-label">手机号码</text>
+          <view class="phone-auth-row">
+            <input type="number" maxlength="11" class="modal-input phone-auth-input" placeholder="输入11位手机号" value="{{editPhone}}" bindinput="onPhoneInput" />
+            <button class="btn-wx-phone" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber" loading="{{wxPhoneLoading}}" disabled="{{wxPhoneLoading || profileSubmitting}}">微信授权</button>
+          </view>
         </view>
       </view>
-      <view class="modal-footnote">资料手机号用于账户资料展示；订单联系人和电话请在结算时填写。</view>
+      <view class="modal-footnote">{{!isMember && config.MEMBER_ENTRY_MODE === 'FREE' ? '需绑定有效手机号才算完成会员注册。' : '资料手机号用于账户资料展示；订单联系人和电话请在结算时填写。'}}</view>
       <view class="modal-btn-row">
         <button class="btn-submit-profile btn-press" loading="{{profileSubmitting}}" disabled="{{profileSubmitting}}" bindtap="submitProfileAndRegister">
-          {{!isMember && config.MEMBER_ENTRY_MODE === 'FREE' ? '同步资料并免费开通会员' : '保存个人资料'}}
+          {{!isMember && config.MEMBER_ENTRY_MODE === 'FREE' ? '确认注册并开通会员' : '保存个人资料'}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 每月幸运翻牌弹窗 -->
+  <view class="poster-backdrop" wx:if="{{showLotteryModal}}" catchtouchmove="preventTouchMove" bindtap="closeLotteryModal">
+    <view class="profile-modal-dialog lottery-modal-dialog" catchtap="stopBubble">
+      <view class="modal-head">
+        <text class="modal-title">🎴 每月幸运翻牌 ({{lotteryInfo.draw_month}})</text>
+        <view class="modal-close" bindtap="closeLotteryModal">✕</view>
+      </view>
+      <view class="lottery-sub-tip">{{lotteryInfo.has_drawn ? '本月已完成翻牌，下月再来试试手气' : '任选一张好运卡点击翻开，积分即时到账'}}</view>
+      <view class="flip-cards-grid">
+        <view wx:for="{{lotteryCards}}" wx:key="cardIndex"
+              class="flip-card-wrap {{item.flipped ? 'is-flipped' : ''}} {{item.won ? 'is-won' : ''}} {{item.flipped && !item.won ? 'is-other' : ''}} {{lotteryFlippingIndex === item.cardIndex ? 'is-shaking' : ''}}"
+              data-index="{{item.cardIndex}}" bindtap="handleFlipCard">
+          <view class="flip-card-inner">
+            <!-- 卡牌背面（未翻开） -->
+            <view class="flip-card-face flip-card-back">
+              <view class="card-back-frame">
+                <text class="card-back-seal">福</text>
+                <text class="card-back-hint">{{lotteryFlippingIndex === item.cardIndex ? '翻开中…' : '点我翻牌'}}</text>
+              </view>
+            </view>
+            <!-- 卡牌正面（已翻开） -->
+            <view class="flip-card-face flip-card-front">
+              <text class="lottery-won-badge" wx:if="{{item.won}}">中奖</text>
+              <text class="flip-front-name">{{item.name}}</text>
+              <text class="flip-front-sub">{{item.won ? '已入账' : (item.probability ? '概率' + item.probability + '%' : '')}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="lottery-result-box" wx:if="{{lotteryInfo.has_drawn && lotteryInfo.drawn_record}}">
+        🎉 本月翻中：{{lotteryInfo.drawn_record.prize_label}}{{lotteryInfo.drawn_record.points_reward > 0 ? '（已赠 ' + lotteryInfo.drawn_record.points_reward + ' 普通积分）' : ''}}
+      </view>
+      <view class="lottery-pool-strip" wx:if="{{lotteryInfo.prizes && lotteryInfo.prizes.length}}">
+        <text class="pool-strip-label">本期奖池：</text>
+        <text class="pool-strip-items">
+          <text wx:for="{{lotteryInfo.prizes}}" wx:key="index">{{item.name}}({{item.probability}}%){{index < lotteryInfo.prizes.length - 1 ? ' · ' : ''}}</text>
+        </text>
+      </view>
+      <view class="modal-btn-row">
+        <button class="btn-submit-profile btn-press" wx:if="{{lotteryInfo.has_drawn}}" bindtap="closeLotteryModal">
+          我知道了
+        </button>
+        <button class="btn-submit-profile btn-press" wx:else loading="{{lotteryDrawing}}" disabled="{{lotteryDrawing || !lotteryInfo.enabled}}" bindtap="handleDrawLottery">
+          {{lotteryDrawing ? '正在翻牌…' : '帮我随机翻一张'}}
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 固定档位充值弹窗 -->
+  <view class="poster-backdrop" wx:if="{{showRechargeModal}}" catchtouchmove="preventTouchMove" bindtap="closeRechargeModal">
+    <view class="profile-modal-dialog recharge-modal-dialog" catchtap="stopBubble">
+      <view class="modal-head">
+        <text class="modal-title">💳 账户储值 · 充就送积分</text>
+        <view class="modal-close" bindtap="closeRechargeModal">✕</view>
+      </view>
+      <view class="recharge-balance-strip">
+        <text>当前储值余额：<text class="hl">¥{{userInfo.wallet_balance || '0.00'}}</text></text>
+        <text>普通积分：<text class="hl">{{userInfo.normal_points || 0}} 分</text></text>
+      </view>
+      <view wx:if="{{!rechargeTiers.length}}" class="recharge-loading-tip">正在加载充值档位…</view>
+      <view wx:else class="recharge-tiers-grid">
+        <view wx:for="{{rechargeTiers}}" wx:key="id"
+              class="recharge-tier-card {{selectedRechargeTierId === item.id ? 'selected' : ''}}"
+              data-id="{{item.id}}" bindtap="selectRechargeTier">
+          <text class="tier-check-badge" wx:if="{{selectedRechargeTierId === item.id}}">✓</text>
+          <view class="tier-amount">¥{{item.amount}}</view>
+          <view class="tier-bonus">送 {{item.bonus_points}} 积分</view>
+          <view class="tier-label">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="modal-footnote">储值金额全额入账储值余额，下单时可直接抵扣；赠送普通积分满100抵¥5。</view>
+      <view class="modal-btn-row">
+        <button class="btn-submit-profile btn-press" loading="{{rechargeSubmitting}}" disabled="{{rechargeSubmitting || !selectedRechargeTierId}}" bindtap="submitRecharge">
+          立即充值{{selectedRechargeAmount ? ' ¥' + selectedRechargeAmount : ''}}
         </button>
       </view>
     </view>

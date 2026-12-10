@@ -58,10 +58,11 @@
           <view class="vip-asset-chips" wx:if="{{isMember}}">
             <text class="vip-chip-item gold">🪙 {{userNormalPoints || 0}}分</text>
             <text class="vip-chip-item red">🧧 ¥{{userRedPoints || '0.00'}}</text>
-            <text class="vip-chip-item signin" wx:if="{{!isSignedToday}}">🎁 签到+10</text>
+            <text class="vip-chip-item wallet" wx:if="{{userWalletBalance > 0}}">💳 ¥{{userWalletBalance}}</text>
+            <text class="vip-chip-item signin" wx:if="{{!isSignedToday && signInRewardPoints > 0}}">🎁 签到+{{signInRewardPoints}}</text>
           </view>
         </view>
-        <view class="vip-desc">{{isMember ? '积分可抵扣现金，推荐好友下单享现金返利' : (config.MEMBER_ENTRY_MODE === 'FREE' ? '当前可免费开通会员，即享会员价与下单送积分' : '入会规则请前往会员中心查看')}}</view>
+        <view class="vip-desc">{{isMember ? '先红包抵扣再积分满减，储值充就送积分' : (config.MEMBER_ENTRY_MODE === 'FREE' ? '注册/授权手机号即享会员价' + (config.REGISTER_BONUS_POINTS > 0 ? '，赠 ' + config.REGISTER_BONUS_POINTS + ' 积分' : '') : '入会规则请前往会员中心查看')}}</view>
       </view>
     </view>
     <view class="vip-enter-pill">{{isMember ? '明细 >' : '去查看 >'}}</view>
@@ -260,13 +261,30 @@
           <input disabled="{{submitting}}" class="remark-input" placeholder="口味备注 (如：微辣/多带点卤汁/切薄片)" maxlength="255" bindinput="onRemarkInput" value="{{orderRemark}}" />
         </view>
 
-        <!-- 双积分抵扣设置卡片 (极简紧凑单行模式，节省垂向空间) -->
+        <!-- 双积分及储值抵扣设置卡片 (顺序：先红包全额抵扣，再普通积分满减，最后储值余额) -->
         <view class="deduct-compact-card">
-          <!-- 普通积分单行 -->
+          <!-- 1. 推荐红包抵扣单行 -->
           <view class="deduct-compact-row">
             <view class="deduct-compact-left">
+              <text class="deduct-icon">🧧</text>
+              <text class="deduct-compact-title red">推荐红包</text>
+              <text class="deduct-compact-sub red">余额 ¥{{userRedPoints}}</text>
+              <text class="deduct-rule-tag red" wx:if="{{!useRedPoints}}">先抵{{redLimitPercent}}%</text>
+            </view>
+            <view class="deduct-compact-right">
+              <view class="red-compact-pill" wx:if="{{useRedPoints}}">
+                <text class="pill-prefix">-¥</text>
+                <input disabled="{{submitting || !isMember}}" type="digit" class="red-compact-input" value="{{inputRedAmount}}" bindinput="onRedAmountChange" />
+              </view>
+              <switch class="compact-switch" disabled="{{submitting || !isMember}}" checked="{{useRedPoints}}" color="#D9480F" bindchange="toggleRedPoints" />
+            </view>
+          </view>
+
+          <!-- 2. 普通积分单行 -->
+          <view class="deduct-compact-row border-top">
+            <view class="deduct-compact-left">
               <text class="deduct-icon">🪙</text>
-              <text class="deduct-compact-title">积分抵扣</text>
+              <text class="deduct-compact-title">积分满减</text>
               <text class="deduct-compact-sub">可用 {{userNormalPoints}} 分</text>
               <text class="deduct-saved-tag" wx:if="{{useNormalPoints && calcResult.normal_deduct > 0}}">-¥{{calcResult.normal_deduct}}</text>
               <text class="deduct-rule-tag" wx:else>满100抵¥5</text>
@@ -276,21 +294,16 @@
             </view>
           </view>
 
-          <!-- 推荐红包抵扣单行 -->
-          <view class="deduct-compact-row border-top">
+          <!-- 3. 储值余额抵扣单行 -->
+          <view class="deduct-compact-row border-top" wx:if="{{userWalletBalance > 0}}">
             <view class="deduct-compact-left">
-              <text class="deduct-icon">🧧</text>
-              <text class="deduct-compact-title red">推荐红包</text>
-              <text class="deduct-compact-sub red">余额 ¥{{userRedPoints}}</text>
-              <text class="deduct-rule-tag red" wx:if="{{!useRedPoints}}">最高抵{{redLimitPercent}}%</text>
+              <text class="deduct-icon">💳</text>
+              <text class="deduct-compact-title">储值余额</text>
+              <text class="deduct-compact-sub">可用 ¥{{userWalletBalance}}</text>
+              <text class="deduct-saved-tag" wx:if="{{useWalletBalance && calcResult.wallet_deduct > 0}}">-¥{{calcResult.wallet_deduct}}</text>
             </view>
             <view class="deduct-compact-right">
-              <!-- 开启红包抵扣时展示极简行内微型金额输入 -->
-              <view class="red-compact-pill" wx:if="{{useRedPoints}}">
-                <text class="pill-prefix">-¥</text>
-                <input disabled="{{submitting || !isMember}}" type="digit" class="red-compact-input" value="{{inputRedAmount}}" bindinput="onRedAmountChange" />
-              </view>
-              <switch class="compact-switch" disabled="{{submitting || !isMember}}" checked="{{useRedPoints}}" color="#D9480F" bindchange="toggleRedPoints" />
+              <switch class="compact-switch" disabled="{{submitting}}" checked="{{useWalletBalance}}" color="#D9480F" bindchange="toggleWalletBalance" />
             </view>
           </view>
         </view>
@@ -305,13 +318,17 @@
             <text class="bill-row-label">会员立减</text>
             <text class="bill-row-val">-¥{{calcResult.member_discount}}</text>
           </view>
+          <view class="bill-row red bold" wx:if="{{useRedPoints && calcResult.red_deduct > 0}}">
+            <text class="bill-row-label">红包冲抵</text>
+            <text class="bill-row-val">-¥{{calcResult.red_deduct}}</text>
+          </view>
           <view class="bill-row orange" wx:if="{{useNormalPoints && calcResult.normal_deduct > 0}}">
             <text class="bill-row-label">积分满减</text>
             <text class="bill-row-val">-¥{{calcResult.normal_deduct}}</text>
           </view>
-          <view class="bill-row red bold" wx:if="{{useRedPoints && calcResult.red_deduct > 0}}">
-            <text class="bill-row-label">红包冲抵</text>
-            <text class="bill-row-val">-¥{{calcResult.red_deduct}}</text>
+          <view class="bill-row" wx:if="{{useWalletBalance && calcResult.wallet_deduct > 0}}">
+            <text class="bill-row-label">储值余额抵扣</text>
+            <text class="bill-row-val">-¥{{calcResult.wallet_deduct}}</text>
           </view>
           <view class="bill-row">
             <text class="bill-row-label">{{deliveryType === 1 ? '配送费用' : '取货方式'}}</text>
@@ -329,7 +346,7 @@
             <text class="footer-label">本单实付</text>
             <text class="footer-price-num">¥{{calcResult.final_pay_amount || '0.00'}}</text>
           </view>
-          <view class="footer-discount-hint" wx:if="{{calcResult.member_discount > 0 || calcResult.normal_deduct > 0 || calcResult.red_deduct > 0}}">
+          <view class="footer-discount-hint" wx:if="{{calcResult.member_discount > 0 || calcResult.normal_deduct > 0 || calcResult.red_deduct > 0 || calcResult.wallet_deduct > 0}}">
             <text class="hint-saved-tag" wx:if="{{calcResult.member_discount > 0}}">已省¥{{calcResult.member_discount}}</text>
             <text class="hint-desc">已享会员/抵扣特惠</text>
           </view>

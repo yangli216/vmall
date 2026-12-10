@@ -837,29 +837,33 @@
 .input-item {
   display: flex;
   align-items: center;
+  min-height: 92rpx;
+  box-sizing: border-box;
   background: #F9FAFB;
   border: 1rpx solid #E5E7EB;
   border-radius: 16rpx;
-  padding: 20rpx 24rpx;
+  padding: 16rpx 22rpx;
+  gap: 16rpx;
 }
 .input-label {
   font-size: 26rpx;
   color: #4B5563;
-  width: 150rpx;
+  width: 116rpx;
   flex-shrink: 0;
   font-weight: 500;
 }
 .modal-input {
   flex: 1;
-  font-size: 28rpx;
+  min-width: 0;
+  font-size: 27rpx;
   color: #111827;
 }
 .modal-footnote {
-  font-size: 21rpx;
+  font-size: 22rpx;
   color: #9CA3AF;
   line-height: 1.5;
   text-align: center;
-  margin-bottom: 28rpx;
+  margin-bottom: 24rpx;
 }
 .btn-submit-profile {
   background: linear-gradient(135deg, #F97316 0%, #D9480F 100%);
@@ -867,9 +871,20 @@
   font-size: 28rpx;
   font-weight: 600;
   border-radius: 18rpx;
-  padding: 22rpx 0;
-  width: 100%;
+  padding: 22rpx 0 !important;
+  line-height: 1.4 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  box-sizing: border-box;
   border: 0;
+}
+.btn-submit-profile::after {
+  border: none;
+}
+.btn-submit-profile[disabled] {
+  background: #E5E7EB !important;
+  color: #9CA3AF !important;
+  box-shadow: none !important;
 }
 
 /* 配送地址管理弹窗样式 */
@@ -1068,3 +1083,277 @@
 .btn-choose-avatar { width:130rpx !important; height:130rpx !important; min-width:0; box-sizing:border-box; }
 .member-share-btn-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .member-share-btn { width:100% !important; min-width:0; box-sizing:border-box; }
+
+/* 注册奖励条 & 微信授权手机号 */
+.register-bonus-banner {
+  background: #FFF7ED;
+  border: 1rpx solid #FDBA74;
+  color: #C2410C;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 14rpx 16rpx;
+  border-radius: 12rpx;
+  margin-bottom: 22rpx;
+  text-align: center;
+}
+.phone-auth-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex: 1;
+}
+.phone-auth-input {
+  flex: 1;
+  min-width: 0;
+}
+.btn-wx-phone {
+  flex-shrink: 0;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 12rpx 18rpx !important;
+  font-size: 22rpx !important;
+  line-height: 1.2 !important;
+  background: #07C160 !important;
+  color: #FFFFFF !important;
+  border-radius: 10rpx;
+  font-weight: 600;
+}
+.btn-wx-phone::after { border: none; }
+
+/* 储值余额卡片 */
+.wallet-recharge-card {
+  background: linear-gradient(135deg, #FFFDF9 0%, #F7EFE3 100%);
+  border: 1.5rpx solid #EBDAC2;
+  border-radius: 22rpx;
+  padding: 22rpx 24rpx;
+  margin-bottom: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.wallet-left { display: flex; flex-direction: column; gap: 4rpx; }
+.wallet-label-row { display: flex; align-items: center; gap: 10rpx; }
+.wallet-title { font-size: 26rpx; font-weight: 700; color: #382B1E; }
+.wallet-tag { font-size: 20rpx; color: #92400E; background: #FEF3C7; padding: 2rpx 10rpx; border-radius: 8rpx; }
+.wallet-amount-val { font-size: 38rpx; font-weight: 800; color: #B45309; }
+.wallet-sub-tip { font-size: 21rpx; color: #8C7561; }
+.btn-recharge-entry {
+  flex-shrink: 0;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 16rpx 24rpx !important;
+  font-size: 24rpx !important;
+  font-weight: 700;
+  line-height: 1.2 !important;
+  color: #FFFFFF !important;
+  background: linear-gradient(135deg, #B45309, #92400E) !important;
+  border-radius: 32rpx;
+}
+.btn-recharge-entry::after { border: none; }
+
+/* 翻牌抽奖弹窗 */
+.lottery-modal-dialog,
+.recharge-modal-dialog {
+  max-height: 84vh;
+  overflow-y: auto;
+}
+.lottery-sub-tip { font-size: 23rpx; color: #8C7561; text-align: center; margin-bottom: 22rpx; }
+.flip-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16rpx;
+  margin-bottom: 22rpx;
+}
+.flip-card-wrap {
+  perspective: 900rpx;
+  height: 176rpx;
+}
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.flip-card-wrap.is-flipped .flip-card-inner {
+  transform: rotateY(180deg);
+}
+.flip-card-wrap.is-shaking .flip-card-inner {
+  transform: scale(0.95);
+}
+.flip-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 18rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.flip-card-back {
+  background: linear-gradient(145deg, #D9480F 0%, #9A3412 100%);
+  padding: 10rpx;
+  box-shadow: 0 6rpx 16rpx rgba(180, 83, 9, 0.22);
+}
+.card-back-frame {
+  width: 100%;
+  height: 100%;
+  border: 1.5rpx dashed rgba(254, 243, 199, 0.65);
+  border-radius: 12rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+.card-back-seal {
+  width: 58rpx;
+  height: 58rpx;
+  line-height: 58rpx;
+  text-align: center;
+  border-radius: 29rpx;
+  background: #FEF3C7;
+  color: #B45309;
+  font-size: 30rpx;
+  font-weight: 800;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.14);
+}
+.card-back-hint {
+  font-size: 20rpx;
+  color: #FEF3C7;
+  font-weight: 600;
+}
+.flip-card-front {
+  transform: rotateY(180deg);
+  background: #FAF5EE;
+  border: 2rpx solid #E7D8C5;
+  padding: 14rpx 8rpx;
+  gap: 8rpx;
+  text-align: center;
+}
+.flip-card-wrap.is-won .flip-card-front {
+  background: linear-gradient(160deg, #FFFBEB 0%, #FEF3C7 100%);
+  border-color: #D9480F;
+  box-shadow: 0 6rpx 18rpx rgba(217, 72, 15, 0.2);
+}
+.flip-card-wrap.is-other .flip-card-front {
+  opacity: 0.68;
+}
+.flip-front-name {
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #382B1E;
+  line-height: 1.3;
+}
+.flip-card-wrap.is-won .flip-front-name {
+  color: #C2410C;
+}
+.flip-front-sub {
+  font-size: 19rpx;
+  color: #8C7561;
+}
+.flip-card-wrap.is-won .flip-front-sub {
+  color: #B45309;
+  font-weight: 600;
+}
+.lottery-won-badge {
+  position: absolute;
+  top: -10rpx;
+  right: -6rpx;
+  background: #D9480F;
+  color: #FFFFFF;
+  font-size: 18rpx;
+  font-weight: 700;
+  padding: 2rpx 10rpx;
+  border-radius: 10rpx;
+}
+.lottery-result-box {
+  background: #ECFDF5;
+  color: #065F46;
+  font-size: 23rpx;
+  font-weight: 600;
+  padding: 14rpx 16rpx;
+  border-radius: 12rpx;
+  text-align: center;
+  margin-bottom: 16rpx;
+}
+.lottery-pool-strip {
+  background: #FAF8F5;
+  border-radius: 12rpx;
+  padding: 12rpx 16rpx;
+  font-size: 20rpx;
+  color: #8C7561;
+  line-height: 1.6;
+  margin-bottom: 20rpx;
+}
+.pool-strip-label {
+  font-weight: 700;
+  color: #6B5E52;
+}
+
+/* 充值档位弹窗 */
+.recharge-balance-strip {
+  display: flex;
+  justify-content: space-between;
+  background: #FAF5EE;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  font-size: 23rpx;
+  color: #6B5E52;
+  margin-bottom: 18rpx;
+}
+.recharge-balance-strip .hl { font-weight: 700; color: #B45309; }
+.recharge-tiers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14rpx;
+  margin-bottom: 16rpx;
+}
+.recharge-loading-tip {
+  text-align: center;
+  font-size: 24rpx;
+  color: #8C7561;
+  padding: 36rpx 0;
+}
+.recharge-tier-card {
+  position: relative;
+  background: #FAF8F5;
+  border: 2rpx solid #E5DDD2;
+  border-radius: 16rpx;
+  padding: 22rpx 14rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+.recharge-tier-card.selected {
+  background: #FFF7ED;
+  border-color: #D9480F;
+  box-shadow: 0 6rpx 16rpx rgba(217, 72, 15, 0.12);
+}
+.tier-check-badge {
+  position: absolute;
+  top: 8rpx;
+  right: 10rpx;
+  width: 30rpx;
+  height: 30rpx;
+  line-height: 30rpx;
+  border-radius: 15rpx;
+  background: #D9480F;
+  color: #FFFFFF;
+  font-size: 20rpx;
+  font-weight: 700;
+  text-align: center;
+}
+.tier-amount { font-size: 32rpx; font-weight: 800; color: #382B1E; }
+.tier-bonus { font-size: 22rpx; font-weight: 700; color: #D9480F; }
+.tier-label { font-size: 20rpx; color: #8C7561; }

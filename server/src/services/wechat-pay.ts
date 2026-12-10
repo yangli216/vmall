@@ -1,6 +1,7 @@
 import { createSign, createVerify, createDecipheriv, randomBytes } from 'crypto';
 import { readFileSync } from 'fs';
 import { BusinessError, requireValue } from '../domain/errors';
+import { fen } from '../domain/pricing';
 
 export interface PayConfig {
   appid: string; mchid: string; serial: string; privateKey: string; apiKey: string;
@@ -63,9 +64,9 @@ export class WechatPay {
   }
   async prepay(order: any, openid: string) {
     const result = await this.request('POST', '/v3/pay/transactions/jsapi', {
-      appid: this.config.appid, mchid: this.config.mchid, description: '潘小兜老卤订单', out_trade_no: order.order_sn,
+      appid: this.config.appid, mchid: this.config.mchid, description: order.description || '潘小兜老卤订单', out_trade_no: order.order_sn,
       time_expire: new Date(`${order.expires_at.replace(' ', 'T')}+08:00`).toISOString(), notify_url: this.config.notifyUrl,
-      amount: { total: Math.round(Number(order.pay_amount) * 100), currency: 'CNY' }, payer: { openid }
+      amount: { total: fen(order.pay_amount), currency: 'CNY' }, payer: { openid }
     });
     requireValue(typeof result.prepay_id === 'string', '微信支付下单响应异常', 502);
     return result.prepay_id as string;
@@ -78,7 +79,7 @@ export class WechatPay {
   query(orderSn: string) { return this.request('GET', `/v3/pay/transactions/out-trade-no/${encodeURIComponent(orderSn)}?mchid=${encodeURIComponent(this.config.mchid)}`); }
   close(orderSn: string) { return this.request('POST', `/v3/pay/transactions/out-trade-no/${encodeURIComponent(orderSn)}/close`, { mchid: this.config.mchid }); }
   refund(order: any) {
-    const amount = Math.round(Number(order.pay_amount) * 100);
+    const amount = fen(order.pay_amount);
     return this.request('POST', '/v3/refund/domestic/refunds', { out_trade_no: order.order_sn, out_refund_no: order.refund_sn,
       reason: '订单退款', notify_url: this.config.refundNotifyUrl, amount: { refund: amount, total: amount, currency: 'CNY' } });
   }

@@ -1389,9 +1389,10 @@
 .vip-left-pack,.vip-text-pack { min-width: 0; flex: 1; }
 .vip-title-row { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; margin-bottom: 4rpx; }
 .vip-title { font-size: 26rpx; font-weight: 600; color: #745130; }
-.vip-asset-chips { display: flex; align-items: center; gap: 8rpx; }
-.vip-chip-item { font-size: 20rpx; font-weight: 600; padding: 2rpx 10rpx; border-radius: 8rpx; line-height: 1.4; }
+.vip-asset-chips { display: flex; align-items: center; gap: 8rpx; flex-wrap: wrap; }
+.vip-chip-item { font-size: 20rpx; font-weight: 600; padding: 2rpx 10rpx; border-radius: 8rpx; line-height: 1.4; white-space: nowrap; }
 .vip-chip-item.gold { background: #FAF0E4; color: #9A5B23; border: 1rpx solid #E9D5BD; }
+.vip-chip-item.wallet { background: #ECFDF5; color: #047857; border: 1rpx solid #A7F3D0; }
 .vip-chip-item.red { background: #FDE8E8; color: #C53030; border: 1rpx solid #F8B4B4; }
 .vip-chip-item.signin { background: #FFF7ED; color: #C2410C; border: 1rpx solid #FDBA74; font-weight: 700; }
 .vip-desc { font-size: 22rpx; line-height: 1.5; color: #9C7F61; }

@@ -8,7 +8,8 @@ Page({
     loading: false, error: '', nextCursor: null,
     posterGenerating:false,posterSaving:false,posterPath:'',posterError:'',showPoster:false,showTimelineGuide:false,
     myReferralCode: '',
-    commissionRatePercent: 3, maxDeductRatio: 0.5, isMember: false,
+    commissionRatePercent: 3, maxDeductRatio: 1, isMember: false,
+    memberEntryMode: 'FREE', registerBonusPoints: 20,
     simOrderAmount: 100,
     simRedDeduct: 30,
     maxSimRedAllowed: 50,
@@ -49,6 +50,8 @@ Page({
       ]);
       if (sequence !== this._sequence) return;
       this.setData({myReferralCode:user.invite_code, isMember:user.is_member === 1,
+        memberEntryMode: config.MEMBER_ENTRY_MODE || 'FREE',
+        registerBonusPoints: Number(config.REGISTER_BONUS_POINTS || 0),
         commissionRatePercent:Math.round(Number(config.COMMISSION_RATE) * 100),
         maxDeductRatio:Number(config.RED_PACKET_MAX_DEDUCT_RATIO), summary:result.summary,
         referrals:(append ? this.data.referrals : []).concat(result.list), nextCursor:result.next_cursor}, () => this.recalcSim());
@@ -139,6 +142,12 @@ Page({
   timelineGuideToPoster: function () {
     this.setData({ showTimelineGuide: false });
     this.generatePoster();
+  },
+  goToBecomeMember: function () {
+    if (this.data.memberEntryMode === 'FREE' && app.globalData) {
+      app.globalData.openRegisterModal = true;
+    }
+    wx.switchTab({ url: '/pages/member/member' });
   },
   goToIndex: function () {
     wx.switchTab({ url: '/pages/index/index' });

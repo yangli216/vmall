@@ -1,6 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {fen,yuan,normalizeItems,priceOrder}=require('../dist/domain/pricing');
 const {DEFAULT_CONFIG,publicConfigs,validateConfigs,configRevision}=require('../dist/services/config');
+const {parseLotteryPrizes,parseRechargeTiers,pickLotteryPrize}=require('../dist/domain/marketing');
 const {batchSlots,validateFulfillment}=require('../dist/domain/batches');
 const {identity}=require('../dist/middlewares/auth');
 const products=[{id:1,title:'卤味',origin_price:12,member_price:10.5,status:1,stock_qty:2,is_deleted:0}];
@@ -20,9 +21,15 @@ test('all invalid products fail instead of silently creating empty free orders',
  for(const changes of [{status:0},{is_deleted:1},{stock_qty:0}])assert.throws(()=>priceOrder([{...products[0],...changes}],[{product_id:1,quantity:1}],user,config,opts));
  assert.throws(()=>priceOrder([],[{product_id:1,quantity:1}],user,config,opts));
 });
-test('stacked benefits never exceed goods price or waste a full voucher',()=>{
+test('stacked benefits apply red packet first, then normal points, then wallet without wasting vouchers',()=>{
  const r=priceOrder(products,[{product_id:1,quantity:1}],user,config,opts);
- assert.equal(r.normal_deduct,'5.00');assert.equal(r.red_deduct,'5.50');assert.equal(r.final_pay_amount,'0.00');
+ assert.equal(r.red_deduct,'10.50');assert.equal(r.normal_deduct,'0.00');assert.equal(r.used_normal_points,0);assert.equal(r.final_pay_amount,'0.00');
+ const partial=priceOrder(products,[{product_id:1,quantity:1}],{...user,red_packet_points:7},config,opts);
+ assert.equal(partial.red_deduct,'7.00');assert.equal(partial.normal_deduct,'0.00');assert.equal(partial.used_normal_points,0);assert.equal(partial.final_pay_amount,'3.50');
+ const both=priceOrder(products,[{product_id:1,quantity:1}],{...user,red_packet_points:4},config,opts);
+ assert.equal(both.red_deduct,'4.00');assert.equal(both.normal_deduct,'5.00');assert.equal(both.used_normal_points,100);assert.equal(both.final_pay_amount,'1.50');
+ const withWallet=priceOrder(products,[{product_id:1,quantity:1}],{...user,red_packet_points:4,wallet_balance:10},config,{...opts,delivery_type:1,use_wallet_balance:true});
+ assert.equal(withWallet.delivery_fee,'3.00');assert.equal(withWallet.wallet_deduct,'4.50');assert.equal(withWallet.final_pay_amount,'0.00');
  const cheap=priceOrder([{...products[0],member_price:3}],[{product_id:1,quantity:1}],user,config,opts);
  assert.equal(cheap.used_normal_points,0);assert.equal(cheap.red_deduct,'3.00');
 });
@@ -49,6 +56,18 @@ test('public config and accepted writes exclude administrator credentials',()=>{
  assert.deepEqual(validateConfigs({DELIVERY_MAX_KM:'5',WORKSHOP_LAT:'30.2339',WORKSHOP_LNG:'119.7247'}),{DELIVERY_MAX_KM:'5',WORKSHOP_LAT:'30.2339',WORKSHOP_LNG:'119.7247'});
  for(const badKm of ['-1','55','3.15','abc'])assert.throws(()=>validateConfigs({DELIVERY_MAX_KM:badKm}));
  for(const badLat of ['91','-91','abc'])assert.throws(()=>validateConfigs({WORKSHOP_LAT:badLat}));
+ assert.equal(validateConfigs({REGISTER_BONUS_POINTS:'30',SIGNIN_REWARD_POINTS:'15',LOTTERY_ENABLED:'1'}).SIGNIN_REWARD_POINTS,'15');
+ assert.throws(()=>validateConfigs({REGISTER_BONUS_POINTS:'-1'}));
+ assert.throws(()=>validateConfigs({REGISTER_BONUS_POINTS:'10001'}));
+ assert.throws(()=>validateConfigs({SIGNIN_REWARD_POINTS:'1001'}));
+ assert.throws(()=>validateConfigs({LOTTERY_PRIZES:'bad-json'}));
+ assert.throws(()=>validateConfigs({LOTTERY_PRIZES:JSON.stringify([{name:'A',points:0,weight:0},{name:'B',points:5,weight:0}])}));
+ assert.throws(()=>validateConfigs({LOTTERY_PRIZES:JSON.stringify([{name:'A',points:20000,weight:1},{name:'B',points:5,weight:1}])}));
+ const prizes=parseLotteryPrizes(DEFAULT_CONFIG.LOTTERY_PRIZES);assert.equal(prizes.length,6);
+ const picked=pickLotteryPrize([{name:'必中',points:10,weight:10},{name:'不中',points:0,weight:0}]);assert.equal(picked.index,0);assert.equal(picked.prize.points,10);
+ const tiers=parseRechargeTiers(DEFAULT_CONFIG.RECHARGE_TIERS);assert.equal(tiers.length,4);
+ assert.throws(()=>validateConfigs({RECHARGE_TIERS:JSON.stringify([{id:'x',amount:'0.50',bonus_points:10,label:'太低'}])}));
+ assert.throws(()=>validateConfigs({RECHARGE_TIERS:JSON.stringify([{id:'x',amount:'10.00',bonus_points:5000,label:'超额赠分'}])}));
 });
 test('batch cutoff and dates use China timezone, independent of server timezone',()=>{
  const c={...DEFAULT_CONFIG};

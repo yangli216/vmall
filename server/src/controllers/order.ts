@@ -6,6 +6,7 @@ import { batchSlots, chinaDate } from '../domain/batches';
 import { getConfigs } from '../services/config';
 import { WechatPay } from '../services/wechat-pay';
 import * as orders from '../services/orders';
+import { recordRechargePaid } from '../services/recharge';
 import { readCapacity } from '../services/capacity';
 import { activitySnapshot } from '../services/activity';
 
@@ -80,7 +81,7 @@ async function attachDetails(list: any[]) {
   if(!list.length) return list;
   const items: any=await query(`SELECT * FROM t_order_item WHERE order_id IN (${list.map(()=>'?').join(',')}) ORDER BY id`,list.map(o=>o.id));
   return list.map(o=>({...o,items:items.filter((i:any)=>i.order_id===o.id),
-    goods_origin_total:yuan(fen(o.goods_total_amount)),member_discount:yuan(fen(o.member_discount_amount)),normal_deduct:yuan(fen(o.normal_points_deduct)),red_deduct:yuan(fen(o.red_packet_deduct)),
+    goods_origin_total:yuan(fen(o.goods_total_amount)),member_discount:yuan(fen(o.member_discount_amount)),normal_deduct:yuan(fen(o.normal_points_deduct)),red_deduct:yuan(fen(o.red_packet_deduct)),wallet_deduct:yuan(fen(o.wallet_deduct || 0)),
     final_pay_amount:yuan(fen(o.pay_amount)),receiver_address:o.delivery_address,create_time_formatted:o.create_time,
     pickup_code:o.payment_state==='PAID' ? o.pickup_code : '',
     summary_text:items.filter((i:any)=>i.order_id===o.id).map((i:any)=>`${i.product_title} ×${i.quantity}`).join('、')}));
@@ -129,7 +130,14 @@ export async function paymentNotify(ctx: Context) {
   const provider=new WechatPay(), notification=provider.notification((ctx.request as any).rawBody,ctx.headers);
   requireValue(notification.event==='TRANSACTION.SUCCESS','通知类型无效');
   await withTransaction(async conn=>{
-    const [rows]: any=await conn.execute('SELECT * FROM t_order WHERE order_sn=? FOR UPDATE',[notification.data.out_trade_no]);
+    const outTradeNo = notification.data.out_trade_no;
+    if (typeof outTradeNo === 'string' && outTradeNo.startsWith('RCH')) {
+      const [rows]: any = await conn.execute('SELECT * FROM t_recharge_order WHERE recharge_sn=? FOR UPDATE', [outTradeNo]);
+      requireValue(rows.length, '充值订单不存在', 404);
+      await recordRechargePaid(conn, rows[0], notification.data, provider);
+      return;
+    }
+    const [rows]: any=await conn.execute('SELECT * FROM t_order WHERE order_sn=? FOR UPDATE',[outTradeNo]);
     requireValue(rows.length,'订单不存在',404);
     await orders.recordPaid(conn,rows[0],notification.data,provider);
   });

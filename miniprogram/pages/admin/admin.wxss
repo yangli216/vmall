@@ -1715,3 +1715,79 @@ button::after {
   gap: 10rpx;
   flex-shrink: 0;
 }
+
+.marketing-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  margin-top: 10rpx;
+}
+.mk-item-card {
+  background: #FAF8F5;
+  border: 1rpx solid #EAE2D7;
+  border-radius: 14rpx;
+  padding: 16rpx 18rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+.mk-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mk-card-idx {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #6B5E52;
+}
+.mk-card-head-right {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+.mk-grid-3 {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 10rpx;
+}
+.mk-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10rpx;
+}
+.mk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  min-width: 0;
+}
+.mk-field-lbl {
+  font-size: 20rpx;
+  color: #8A7D70;
+}
+.mk-input {
+  background: #FFFFFF;
+  border: 1rpx solid #E5DDD2;
+  border-radius: 10rpx;
+  padding: 10rpx 14rpx;
+  font-size: 24rpx;
+  color: #2E2925;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.mk-input.center { text-align: center; }
+.mk-prob-tag {
+  font-size: 21rpx;
+  color: #B45309;
+  background: #FEF3C7;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  font-weight: 600;
+}
+.mk-del-btn {
+  font-size: 22rpx;
+  color: #DC2626;
+  padding: 4rpx 8rpx;
+  font-weight: 600;
+}

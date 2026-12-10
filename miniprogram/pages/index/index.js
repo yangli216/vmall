@@ -11,9 +11,9 @@ Page({
       { id: 3, name: '麻辣鸭副件',iconNormal:'/images/category/cat_3.png',iconActive:'/images/category/cat_3_active.png' },
       { id: 4, name: '爽脆下酒菜',iconNormal:'/images/category/cat_4.png',iconActive:'/images/category/cat_4_active.png' },{id:5,name:'手工饮品'}],
     currentCatId: 0, allDishes: [], dishes: [], cart: {}, cartList: [], cartCount: 0, cartTotal: '0.00', isDrawerOpen: false,
-    orderRemark: '', isMember: false, myReferralCode: '', userNormalPoints: 0, userRedPoints: '0.00', useNormalPoints: false, useRedPoints: false,
+    orderRemark: '', isMember: false, myReferralCode: '', userNormalPoints: 0, userRedPoints: '0.00', userWalletBalance: '0.00', useNormalPoints: false, useRedPoints: false, useWalletBalance: false,
     inputRedAmount: '0.00', loadingProducts: true, productError: '', calcError: '', calcReady: false, calculating: false, submitting: false,
-    redLimitPercent: 50, calcResult: {}, contactFormOpen: false,
+    redLimitPercent: 100, signInRewardPoints: 10, calcResult: {}, contactFormOpen: false,
     showAddressPicker: false, addressList: [],
     showContactModal: false, tempReceiverName: '', tempReceiverPhone: '',
     showDeliveryModal: false, showManualEdit: false,
@@ -65,8 +65,10 @@ Page({
       }
       this.setData({ slots: business.slots, slotIndex,fullBatchText, currentBatchText: business.slots[slotIndex] ? business.slots[slotIndex].label : fullBatchText ? '可预约批次已接满' : '当前暂无可预约批次',
         config: business.config, deliveryAreas: business.delivery_areas, redLimitPercent: Math.round(Number(business.config.RED_PACKET_MAX_DEDUCT_RATIO) * 100),
-        isMember: user.is_member === 1, myReferralCode: user.invite_code || '', userNormalPoints: user.normal_points, userRedPoints: user.red_packet_points,
+        isMember: user.is_member === 1, myReferralCode: user.invite_code || '', userNormalPoints: user.normal_points, userRedPoints: user.red_packet_points, userWalletBalance: user.wallet_balance || '0.00',
+        useWalletBalance: Number(user.wallet_balance || 0) > 0 ? this.data.useWalletBalance : false,
         inputRedAmount: user.red_packet_points, isSignedToday: signRes ? Boolean(signRes.is_signed_today) : false,
+        signInRewardPoints: signRes && signRes.reward_points !== undefined ? Number(signRes.reward_points) : Number(business.config.SIGNIN_REWARD_POINTS || 10),
         categories: nextCategories, currentCatId: nextCatId });
       const pending = wx.getStorageSync('pandou_pending_referrer');
       if (pending) {
@@ -245,12 +247,13 @@ Page({
   saveContact() { wx.setStorageSync('pandou_contact', { receiverName: this.data.receiverName, receiverPhone: this.data.receiverPhone, destAddress: this.data.destAddress, deliveryArea: this.data.deliveryArea, deliveryLat: this.data.deliveryLat ?? null, deliveryLng: this.data.deliveryLng ?? null }); },
   toggleNormalPoints(e) { if(this.data.submitting)return; this.setData({ useNormalPoints: e.detail.value }); this.calculateBill(); },
   toggleRedPoints(e) { if(this.data.submitting)return; this.setData({ useRedPoints: e.detail.value }); this.calculateBill(); },
+  toggleWalletBalance(e) { if(this.data.submitting)return; this.setData({ useWalletBalance: e.detail.value }); this.calculateBill(); },
   onRedAmountChange(e) { if(this.data.submitting)return; this.setData({ inputRedAmount: e.detail.value }); this.calculateBill(); },
   onRemarkInput(e) { if(this.data.submitting)return; this.setData({ orderRemark: e.detail.value }); this.requestId = null; },
   payload() {
     const slot = this.data.slots[this.data.slotIndex];
     return { items: this.data.cartList.map(item => ({ product_id: item.id, quantity: item.quantity })), delivery_type: this.data.deliveryType,
-      batch_date: slot && slot.date, batch_time: slot && slot.time, use_normal_points: this.data.useNormalPoints, use_red_packet_points: this.data.useRedPoints,
+      batch_date: slot && slot.date, batch_time: slot && slot.time, use_normal_points: this.data.useNormalPoints, use_red_packet_points: this.data.useRedPoints, use_wallet_balance: this.data.useWalletBalance,
       custom_red_amount: this.data.inputRedAmount || '0.00' };
   },
   async calculateBill() {

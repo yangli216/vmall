@@ -173,13 +173,17 @@
           <text>会员专享优惠</text>
           <text>-¥{{item.member_discount}}</text>
         </view>
-        <view class="bill-row orange" wx:if="{{item.normal_deduct > 0}}">
-          <text>普通积分抵扣</text>
-          <text>-¥{{item.normal_deduct}}</text>
-        </view>
         <view class="bill-row red" wx:if="{{item.red_deduct > 0}}">
           <text>推荐红包冲抵</text>
           <text>-¥{{item.red_deduct}}</text>
+        </view>
+        <view class="bill-row orange" wx:if="{{item.normal_deduct > 0}}">
+          <text>普通积分满减</text>
+          <text>-¥{{item.normal_deduct}}</text>
+        </view>
+        <view class="bill-row" wx:if="{{item.wallet_deduct > 0}}">
+          <text>储值余额支付</text>
+          <text>-¥{{item.wallet_deduct}}</text>
         </view>
         <view class="bill-row">
           <text>{{item.delivery_type === 1 ? '作坊自送配送费' : '门店自提'}}</text>

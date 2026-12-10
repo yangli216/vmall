@@ -2,47 +2,56 @@
 <view class="container">
  <dev-banner />
 
-  <!-- 1. 邀请码尊享卡片 -->
+  <!-- 1. 邀请码尊享卡片（新客态一体化展示入会入口，消除重复卡片） -->
   <view class="invite-hero-card">
     <view class="invite-card-tag">街坊有礼 · 会员专享</view>
     <view class="hero-title">好卤味，和街坊一起享</view>
-    <view class="hero-sub">有效会员推荐的好友完成订单后，按有效现金货款 {{commissionRatePercent}}% 获得奖励</view>
+    <view class="hero-sub">
+      {{isMember ? '有效会员推荐的好友完成订单后，按有效现金货款 ' + commissionRatePercent + '% 获得奖励' : '成为会员即可解锁专属邀请码，好友完成订单立返 ' + commissionRatePercent + '% 推荐红包'}}
+    </view>
 
-    <!-- 邀请码展示与复制 -->
-    <view wx:if="{{isMember && myReferralCode}}" class="invite-code-box">
-      <view class="code-left">
-        <text class="code-label">专属邀请码</text>
-        <text class="code-value">{{myReferralCode}}</text>
+    <!-- 会员态：邀请码展示与分享 -->
+    <block wx:if="{{isMember}}">
+      <view wx:if="{{myReferralCode}}" class="invite-code-box">
+        <view class="code-left">
+          <text class="code-label">专属邀请码</text>
+          <text class="code-value">{{myReferralCode}}</text>
+        </view>
+        <button size="mini" class="btn-copy-code btn-press" bindtap="copyCode">复制邀请码</button>
       </view>
-      <button size="mini" class="btn-copy-code btn-press" bindtap="copyCode">复制邀请码</button>
-    </view>
 
-    <!-- 分享操作按钮组 -->
-    <view wx:if="{{isMember}}" class="share-actions-row">
-      <button class="btn-share-channel btn-share-wx btn-press" open-type="share">
-        <text class="btn-icon">💬</text>
-        <text>发给微信好友</text>
-      </button>
-      <button class="btn-share-channel btn-share-pyq btn-press" bindtap="showTimelineGuide">
-        <text class="btn-icon">⭕️</text>
-        <text>分享到朋友圈</text>
-      </button>
-    </view>
-    <view wx:if="{{isMember}}" class="share-secondary-row">
-      <button size="mini" class="btn-sec-action btn-press" bindtap="generatePoster" disabled="{{posterGenerating}}" loading="{{posterGenerating}}">
-        🖼️ 生成邀请海报
-      </button>
-      <button size="mini" class="btn-sec-action btn-press" bindtap="showPosterTip">
-        📋 奖励规则
-      </button>
-    </view>
-  </view>
+      <view class="share-actions-row">
+        <button class="btn-share-channel btn-share-wx btn-press" open-type="share">
+          <text class="btn-icon">💬</text>
+          <text>发给微信好友</text>
+        </button>
+        <button class="btn-share-channel btn-share-pyq btn-press" bindtap="showTimelineGuide">
+          <text class="btn-icon">⭕️</text>
+          <text>分享到朋友圈</text>
+        </button>
+      </view>
+      <view class="share-secondary-row">
+        <button size="mini" class="btn-sec-action btn-press" bindtap="generatePoster" disabled="{{posterGenerating}}" loading="{{posterGenerating}}">
+          🖼️ 生成邀请海报
+        </button>
+        <button size="mini" class="btn-sec-action btn-press" bindtap="showPosterTip">
+          📋 奖励规则
+        </button>
+      </view>
+    </block>
 
-  <view wx:if="{{!isMember}}" class="guest-invite-banner">
-    <view class="guest-banner-tag">街坊好味 · 现做老卤</view>
-    <view class="guest-banner-title">老街坊邀您品尝手工老卤</view>
-    <view class="guest-banner-sub">成为有效会员后，推荐好友完成订单可获得红包奖励</view>
-    <button class="btn-guest-order btn-press" bindtap="goToIndex">立即前往选购老卤</button>
+    <!-- 新客态：一键成为会员 + 选购老卤 -->
+    <view wx:else class="guest-cta-box">
+      <view class="guest-bonus-pill" wx:if="{{memberEntryMode === 'FREE' && registerBonusPoints > 0}}">
+        🎉 绑定手机号注册即成会员，另赠 +{{registerBonusPoints}} 普通积分
+      </view>
+      <button class="btn-become-member btn-press" bindtap="goToBecomeMember">
+        {{memberEntryMode === 'FREE' ? '立即注册成为会员' : '查看会员开通方式'}}
+      </button>
+      <button class="btn-browse-dishes btn-press" bindtap="goToIndex">
+        先去逛逛手工老卤 ›
+      </button>
+    </view>
   </view>
   <canvas type="2d" id="referralPosterCanvas" class="poster-canvas"></canvas>
 

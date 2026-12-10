@@ -142,6 +142,7 @@ export async function adjustMemberPoints(ctx: Context) {
   requireValue(typeof body.amount === 'number' && Number.isFinite(body.amount) && body.amount !== 0, '调整数值无效');
   if (body.adjust_type === 'NORMAL_POINT') requireValue(Number.isSafeInteger(body.amount) && Math.abs(body.amount) <= 1000000, '普通积分须为整数且不超过100万');
   const delta = body.adjust_type === 'NORMAL_POINT' ? body.amount : fen(Math.abs(body.amount)) * Math.sign(body.amount);
+  if (body.adjust_type === 'RED_PACKET') requireValue(Math.abs(delta) <= 1000000, '单次红包人工调整金额不能超过10000元');
   const reason = text(body.reason, '调整原因', 255);
   requireValue(typeof body.request_id === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(body.request_id), '缺少调整请求号，请重新打开调整窗口');
   const hash = createHash('sha256').update(JSON.stringify({userId, kind:body.adjust_type, delta, reason})).digest('hex');

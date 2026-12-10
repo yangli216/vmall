@@ -556,12 +556,16 @@
           <view class="config-label-row config-mode-row">
             <text class="config-title">会员晋升门槛模式</text>
             <view class="segment-picker">
-              <view class="seg-item {{config.MEMBER_ENTRY_MODE === 'FREE' ? 'active' : ''}}" bindtap="changeUpgradeType" data-type="FREE">新客免费开卡</view>
+              <view class="seg-item {{config.MEMBER_ENTRY_MODE === 'FREE' ? 'active' : ''}}" bindtap="changeUpgradeType" data-type="FREE">注册即会员</view>
               <view class="seg-item {{config.MEMBER_ENTRY_MODE === 'CONSUME' ? 'active' : ''}}" bindtap="changeUpgradeType" data-type="CONSUME">累计消费晋级</view>
               <view class="seg-item {{config.MEMBER_ENTRY_MODE === 'MANUAL' ? 'active' : ''}}" bindtap="changeUpgradeType" data-type="MANUAL">掌柜邀请</view>
             </view>
           </view>
-          <text class="config-desc">{{config.MEMBER_ENTRY_MODE === 'FREE' ? '顾客可主动免费开通会员' : config.MEMBER_ENTRY_MODE === 'MANUAL' ? '仅由掌柜在会员管理中开通' : '需累计有效现金货款达标后自动晋级，下一单享会员价'}}</text>
+          <text class="config-desc">{{config.MEMBER_ENTRY_MODE === 'FREE' ? '顾客授权或填写手机号完成注册即成为会员' : config.MEMBER_ENTRY_MODE === 'MANUAL' ? '仅由掌柜在会员管理中开通' : '需累计有效现金货款达标后自动晋级，下一单享会员价'}}</text>
+        </view>
+        <view class="config-row-between" wx:if="{{config.MEMBER_ENTRY_MODE === 'FREE'}}">
+          <text class="config-title">注册赠送普通积分 (分)</text>
+          <input disabled="{{configLoading || configSaving}}" type="number" class="config-input-inline" value="{{config.REGISTER_BONUS_POINTS}}" data-field="REGISTER_BONUS_POINTS" bindinput="onConfigInput" />
         </view>
         <view class="config-row-between" wx:if="{{config.MEMBER_ENTRY_MODE === 'CONSUME'}}">
           <text class="config-title">晋升门槛消费金额 (元)</text>
@@ -569,7 +573,7 @@
         </view>
         <view class="config-block">
           <view class="config-label-row">
-            <text class="config-title">红包单笔抵现上限比例</text>
+            <text class="config-title">红包单笔抵现上限比例（先红包后满减）</text>
             <text class="config-val red">{{redDeductPercent}}%</text>
           </view>
           <slider disabled="{{configLoading || configSaving}}" min="0" max="100" step="5" value="{{redDeductPercent}}" activeColor="#D9480F" block-color="#D9480F" bindchange="updateRedRatioSlider" />
@@ -581,6 +585,81 @@
           </view>
           <slider disabled="{{configLoading || configSaving}}" min="0" max="10" step="1" value="{{commissionPercent}}" activeColor="#B45309" block-color="#B45309" bindchange="updateCommissionSlider" />
           <text class="config-desc">有效现金货款不含配送费和各类优惠，好友完成订单后发放。</text>
+        </view>
+      </view>
+
+      <!-- 组 5: 签到、每月抽奖与固定充值档位 -->
+      <view class="section-card">
+        <view class="group-heading">🎰 签到、每月抽奖与充值送积分</view>
+        <view class="config-row-between">
+          <text class="config-title">每日签到赠送普通积分 (分)</text>
+          <input disabled="{{configLoading || configSaving}}" type="number" class="config-input-inline" value="{{config.SIGNIN_REWARD_POINTS}}" data-field="SIGNIN_REWARD_POINTS" bindinput="onConfigInput" />
+        </view>
+        <view class="config-row-between">
+          <text class="config-title">开启每月抽奖（每人每月1次）</text>
+          <switch disabled="{{configLoading || configSaving}}" checked="{{config.LOTTERY_ENABLED === '1'}}" color="#D9480F" bindchange="onLotteryEnabled" />
+        </view>
+        <view class="config-block">
+          <view class="config-label-row">
+            <text class="config-title">抽奖奖项与概率权重 (2~8项)</text>
+            <text class="config-action-pill" bindtap="addLotteryPrize">＋ 加奖项</text>
+          </view>
+          <view class="marketing-edit-list">
+            <view class="mk-item-card" wx:for="{{lotteryPrizes}}" wx:key="index">
+              <view class="mk-card-head">
+                <text class="mk-card-idx">奖项 #{{index + 1}}</text>
+                <view class="mk-card-head-right">
+                  <text class="mk-prob-tag">中奖率 {{item.probability}}%</text>
+                  <text class="mk-del-btn" data-index="{{index}}" bindtap="removeLotteryPrize">删除</text>
+                </view>
+              </view>
+              <view class="mk-grid-3">
+                <view class="mk-field">
+                  <text class="mk-field-lbl">名称</text>
+                  <input class="mk-input" disabled="{{configLoading || configSaving}}" placeholder="如5积分" maxlength="16" value="{{item.name}}" data-index="{{index}}" data-field="name" bindinput="onLotteryPrizeInput" />
+                </view>
+                <view class="mk-field">
+                  <text class="mk-field-lbl">赠送积分</text>
+                  <input class="mk-input center" disabled="{{configLoading || configSaving}}" type="number" placeholder="0" value="{{item.points}}" data-index="{{index}}" data-field="points" bindinput="onLotteryPrizeInput" />
+                </view>
+                <view class="mk-field">
+                  <text class="mk-field-lbl">权重</text>
+                  <input class="mk-input center" disabled="{{configLoading || configSaving}}" type="number" placeholder="10" value="{{item.weight}}" data-index="{{index}}" data-field="weight" bindinput="onLotteryPrizeInput" />
+                </view>
+              </view>
+            </view>
+          </view>
+          <text class="config-desc">中奖率由各奖项权重自动按比例换算，单个奖项最高 10000 积分。</text>
+        </view>
+
+        <view class="config-block">
+          <view class="config-label-row">
+            <text class="config-title">固定充值档位 (1~6档)</text>
+            <text class="config-action-pill" bindtap="addRechargeTier">＋ 加档位</text>
+          </view>
+          <view class="marketing-edit-list">
+            <view class="mk-item-card" wx:for="{{rechargeTiers}}" wx:key="id">
+              <view class="mk-card-head">
+                <text class="mk-card-idx">档位 #{{index + 1}}</text>
+                <text class="mk-del-btn" data-index="{{index}}" bindtap="removeRechargeTier">删除</text>
+              </view>
+              <view class="mk-grid-2">
+                <view class="mk-field">
+                  <text class="mk-field-lbl">充值金额 (元)</text>
+                  <input class="mk-input" disabled="{{configLoading || configSaving}}" type="digit" placeholder="100.00" value="{{item.amount}}" data-index="{{index}}" data-field="amount" bindinput="onRechargeTierInput" />
+                </view>
+                <view class="mk-field">
+                  <text class="mk-field-lbl">赠送普通积分 (分)</text>
+                  <input class="mk-input" disabled="{{configLoading || configSaving}}" type="number" placeholder="120" value="{{item.bonus_points}}" data-index="{{index}}" data-field="bonus_points" bindinput="onRechargeTierInput" />
+                </view>
+              </view>
+              <view class="mk-field mk-field-full">
+                <text class="mk-field-lbl">展示文案</text>
+                <input class="mk-input" disabled="{{configLoading || configSaving}}" placeholder="留空自动生成，如：充100元送120积分" maxlength="32" value="{{item.label}}" data-index="{{index}}" data-field="label" bindinput="onRechargeTierInput" />
+              </view>
+            </view>
+          </view>
+          <text class="config-desc">充值本金全额入账储值余额；为防误配资损，每 1 元最多赠 20 积分。</text>
         </view>
 
         <button class="btn-save-config btn-press" disabled="{{configLoading || configSaving}}" loading="{{configSaving}}" bindtap="saveAllConfigs">

@@ -10,6 +10,7 @@ import { WechatPay, WechatPayError } from './wechat-pay';
 import { paymentProvider } from './payment-provider';
 import { reserveCapacity, releaseCapacity } from './capacity';
 import { recordActivity } from './activity';
+import { reconcileRecharges } from './recharge';
 
 export async function lockedOrder(conn: PoolConnection, id: number) {
   const [rows]: any = await conn.execute('SELECT * FROM t_order WHERE id = ? FOR UPDATE', [id]);
@@ -29,6 +30,7 @@ export async function create(userId: number, body: any) {
     delivery_lat: body.delivery_lat ?? null, delivery_lng: body.delivery_lng ?? null,
     batch_date: body.batch_date, batch_time: body.batch_time,
     use_normal_points: body.use_normal_points === true, use_red_packet_points: body.use_red_packet_points === true,
+    use_wallet_balance: body.use_wallet_balance === true,
     custom_red_amount: body.custom_red_amount ?? null, order_remark: body.order_remark || '', expected_pay_amount: body.expected_pay_amount };
   const hash = createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
   return withTransaction(async conn => {
@@ -60,12 +62,13 @@ export async function create(userId: number, body: any) {
     const [result]: any = await conn.execute(`INSERT INTO t_order (
       order_sn,user_id,delivery_type,delivery_address,receiver_name,receiver_phone,pickup_code,expect_time_slot,order_remark,
       goods_total_amount,member_discount_amount,normal_points_deduct,used_normal_points,red_packet_deduct,used_red_packet_points,delivery_fee,pay_amount,
-      order_status,request_id,request_hash,batch_date,batch_time,expires_at,payment_state,stock_reserved,commission_rate,referrer_id,capacity_reserved)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,10,?,?,?,?,?,'UNPAID',1,?,?,1)`,
+      order_status,request_id,request_hash,batch_date,batch_time,expires_at,payment_state,stock_reserved,commission_rate,referrer_id,capacity_reserved,wallet_deduct,used_wallet_amount)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,10,?,?,?,?,?,'UNPAID',1,?,?,1,?,?)`,
       [orderSn,userId,body.delivery_type,body.delivery_type === 1 ? body.receiver_address.trim() : config.WORKSHOP_ADDRESS,
         body.receiver_name.trim(),body.receiver_phone,body.delivery_type === 2 ? String(randomInt(1000,10000)) : '',`${slot.date} ${slot.time}`,body.order_remark || '',
         finances.goods_origin_total,finances.member_discount,finances.normal_deduct,finances.used_normal_points,finances.red_deduct,finances.used_red_points,
-        finances.delivery_fee,finances.final_pay_amount,body.request_id,hash,slot.date,slot.time,chinaTimestamp(expires),config.COMMISSION_RATE,user.referrer_id || null]);
+        finances.delivery_fee,finances.final_pay_amount,body.request_id,hash,slot.date,slot.time,chinaTimestamp(expires),config.COMMISSION_RATE,user.referrer_id || null,
+        finances.wallet_deduct,finances.used_wallet_amount]);
     const id = result.insertId;
     for (const item of finances.verified_items) {
       const [stock]: any = await conn.execute('UPDATE t_batch_stock SET available_qty=available_qty-? WHERE batch_date=? AND batch_time=? AND product_id=? AND available_qty>=?', [item.quantity,slot.date,slot.time,item.product_id,item.quantity]);
@@ -74,6 +77,7 @@ export async function create(userId: number, body: any) {
     }
     if (finances.used_normal_points) await changeBalance(conn,userId,'NORMAL_POINT',-finances.used_normal_points,'ORDER_RESERVE',id,'订单预占普通积分');
     if (fen(finances.used_red_points)) await changeBalance(conn,userId,'RED_PACKET',-fen(finances.used_red_points),'ORDER_RESERVE',id,'订单预占红包');
+    if (fen(finances.used_wallet_amount)) await changeBalance(conn,userId,'WALLET',-fen(finances.used_wallet_amount),'ORDER_RESERVE',id,'订单预占储值余额');
     return { order_id:id, order_sn:orderSn, pay_amount:finances.final_pay_amount };
   });
 }
@@ -81,6 +85,7 @@ export async function releaseBenefits(conn: PoolConnection, order: any) {
   if (order.benefits_released) return;
   if (order.used_normal_points) await changeBalance(conn,order.user_id,'NORMAL_POINT',Number(order.used_normal_points),'ORDER_RELEASE',order.id,'订单取消或退款返还普通积分');
   if (fen(order.used_red_packet_points)) await changeBalance(conn,order.user_id,'RED_PACKET',fen(order.used_red_packet_points),'ORDER_RELEASE',order.id,'订单取消或退款返还红包');
+  if (fen(order.used_wallet_amount || 0)) await changeBalance(conn,order.user_id,'WALLET',fen(order.used_wallet_amount),'ORDER_RELEASE',order.id,'订单取消或退款返还储值余额');
   if (order.stock_reserved && (order.refund_origin_status == null || order.refund_origin_status <= 20)) {
     const [items]: any = await conn.execute('SELECT product_id,quantity FROM t_order_item WHERE order_id=? ORDER BY product_id', [order.id]);
     for (const item of items) await conn.execute('UPDATE t_batch_stock SET available_qty=available_qty+? WHERE batch_date=? AND batch_time=? AND product_id=?', [item.quantity,order.batch_date,order.batch_time,item.product_id]);
@@ -280,5 +285,6 @@ export async function reconcileOrders() {
     }
     const refunds=await reconciliationBatch("order_status=70 AND payment_state='REFUNDING'",refundCursor);
     for (const order of refunds){refundCursor=order.id;await processRefund(order.id);}
+    await reconcileRecharges();
   } finally { reconciliationRunning = false; }
 }

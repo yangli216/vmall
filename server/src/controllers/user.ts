@@ -5,6 +5,7 @@ import { getConfigs } from '../services/config';
 import { changeBalance, creditReward } from '../services/ledger';
 import { fen } from '../domain/pricing';
 import { chinaDate } from '../domain/batches';
+import { resolveWechatPhoneNumber } from '../services/wechat-code';
 
 export async function getOrCreateCurrentUser(ctx: Context) {
   const rows: any = await query(`SELECT u.*, r.invite_code AS referrer_code, r.nickname AS referrer_name
@@ -12,7 +13,9 @@ export async function getOrCreateCurrentUser(ctx: Context) {
   const user = rows[0];
   const { openid, member_source, forfeited_red_rewards, ...safe } = user;
   ctx.body = { code: 0, msg: 'ok', data: { ...safe, is_admin: ctx.state.user.is_admin,
-    red_packet_points: Number(user.red_packet_points).toFixed(2), total_consumption: Number(user.total_consume_amount).toFixed(2) } };
+    red_packet_points: Number(user.red_packet_points).toFixed(2),
+    wallet_balance: Number(user.wallet_balance || 0).toFixed(2),
+    total_consumption: Number(user.total_consume_amount).toFixed(2) } };
 }
 export async function updateProfile(ctx: Context) {
   const body = ctx.request.body as any, fields: string[] = [], params: any[] = [];
@@ -77,13 +80,68 @@ export async function exitMembership(ctx: Context) {
   await withTransaction(conn => exitMember(conn, ctx.state.user.id));
   ctx.body = { code: 0, msg: '已退出会员，红包已清零，普通积分保留；不会自动再次入会' };
 }
+export async function bindWechatPhone(ctx: Context) {
+  const body = (ctx.request.body || {}) as any;
+  const phone = await resolveWechatPhoneNumber(body.code);
+  await query('UPDATE t_user SET phone = ? WHERE id = ?', [phone, ctx.state.user.id]);
+  ctx.body = { code: 0, msg: '手机号已绑定', data: { phone } };
+}
+
 export async function activateFreeMembership(ctx: Context) {
-  await withTransaction(async conn => {
+  const body = (ctx.request.body || {}) as any;
+  let wxPhone = '';
+  if (typeof body.phone_code === 'string' && body.phone_code.trim()) {
+    wxPhone = await resolveWechatPhoneNumber(body.phone_code);
+  }
+  const result = await withTransaction(async conn => {
+    const [users]: any = await conn.execute('SELECT * FROM t_user WHERE id = ? FOR UPDATE', [ctx.state.user.id]);
+    const user = users[0];
+    requireValue(user, '用户不存在', 404);
     const config = await getConfigs(conn);
-    requireValue(config.MEMBER_ENTRY_MODE === 'FREE', '当前不支持免费入会', 403);
-    await conn.execute("UPDATE t_user SET is_member = 1, member_opt_out = 0, member_source = 'FREE' WHERE id = ?", [ctx.state.user.id]);
+    requireValue(config.MEMBER_ENTRY_MODE === 'FREE', '当前不支持免费注册入会', 403);
+    const manualPhone = typeof body.phone === 'string' ? body.phone.trim() : '';
+    const resolvedPhone = wxPhone || manualPhone || String(user.phone || '').trim();
+    requireValue(/^1[3-9]\d{9}$/.test(resolvedPhone), '请先授权或填写有效11位手机号完成注册');
+
+    const [phoneOwners]: any = await conn.execute(
+      'SELECT id, is_member, register_bonus_granted FROM t_user WHERE phone = ? AND id != ? FOR UPDATE',
+      [resolvedPhone, ctx.state.user.id]
+    );
+    requireValue(!phoneOwners.some((r: any) => Number(r.is_member) === 1), '该手机号已绑定其他会员账号，请更换手机号或联系掌柜', 409);
+    const phoneAlreadyClaimedBonus = phoneOwners.some((r: any) => Number(r.register_bonus_granted) === 1);
+
+    const updates: string[] = ["is_member = 1", "member_opt_out = 0", "member_source = 'FREE'", "phone = ?"];
+    const params: any[] = [resolvedPhone];
+    if (body.nickname !== undefined) {
+      updates.push('nickname = ?');
+      params.push(text(body.nickname, '昵称', 50));
+    }
+    if (body.avatar_url !== undefined) {
+      const avatar = text(body.avatar_url, '头像地址', 500, false);
+      requireValue(!avatar || /^(https?:\/\/|cloud:\/\/|wxfile:\/\/|http:\/\/tmp\/)/.test(avatar), '头像须为有效图片地址');
+      updates.push('avatar_url = ?');
+      params.push(avatar);
+    }
+
+    let grantedBonus = 0;
+    const bonusPoints = Math.max(0, Math.floor(Number(config.REGISTER_BONUS_POINTS || 0)));
+    if (Number(user.register_bonus_granted || 0) === 0) {
+      updates.push('register_bonus_granted = 1');
+      if (!phoneAlreadyClaimedBonus) {
+        grantedBonus = bonusPoints;
+      }
+    }
+    await conn.execute(`UPDATE t_user SET ${updates.join(', ')} WHERE id = ?`, [...params, ctx.state.user.id]);
+    if (grantedBonus > 0) {
+      await creditReward(conn, ctx.state.user.id, 'NORMAL_POINT', grantedBonus, 'REGISTER_BONUS', null, '注册会员赠送普通积分');
+    }
+    return { is_member: 1, phone: resolvedPhone, bonus_points: grantedBonus };
   });
-  ctx.body = { code: 0, msg: '会员已开通' };
+  ctx.body = {
+    code: 0,
+    msg: result.bonus_points > 0 ? `注册成功，已开通会员并赠送 ${result.bonus_points} 积分` : '会员已开通',
+    data: result
+  };
 }
 export async function accountFlows(ctx: Context) {
   const before = Number(ctx.query.before_id || 0);
@@ -95,7 +153,8 @@ export async function accountFlows(ctx: Context) {
 export async function getSignInStatus(ctx: Context) {
   const userId = ctx.state.user.id;
   const today = chinaDate();
-  const rewardPoints = 10;
+  const config = await getConfigs();
+  const rewardPoints = Math.max(0, Math.floor(Number(config.SIGNIN_REWARD_POINTS || 0)));
 
   const rows: any = await query(
     'SELECT sign_date FROM t_user_sign_in WHERE user_id = ? ORDER BY sign_date DESC LIMIT 40',
@@ -133,21 +192,34 @@ export async function getSignInStatus(ctx: Context) {
 export async function doSignIn(ctx: Context) {
   const userId = ctx.state.user.id;
   const today = chinaDate();
-  const rewardPoints = 10;
 
   const result = await withTransaction(async conn => {
+    const [lockedUser]: any = await conn.execute('SELECT id, is_member FROM t_user WHERE id = ? FOR UPDATE', [userId]);
+    requireValue(lockedUser.length > 0, '用户不存在', 404);
+    requireValue(Number(lockedUser[0].is_member) === 1, '注册成为会员后即可每日签到领积分', 403);
+
     const [existing]: any = await conn.execute(
       'SELECT id FROM t_user_sign_in WHERE user_id = ? AND sign_date = ? FOR UPDATE',
       [userId, today]
     );
     requireValue(!existing.length, '今日已完成签到，明天再来领积分吧', 409);
 
-    await conn.execute(
-      'INSERT INTO t_user_sign_in (user_id, sign_date, points_reward) VALUES (?, ?, ?)',
-      [userId, today, rewardPoints]
-    );
+    const config = await getConfigs(conn);
+    const rewardPoints = Math.max(0, Math.floor(Number(config.SIGNIN_REWARD_POINTS || 0)));
 
-    await creditReward(conn, userId, 'NORMAL_POINT', rewardPoints, 'SIGN_IN', null, '每日签到赠送普通积分');
+    try {
+      await conn.execute(
+        'INSERT INTO t_user_sign_in (user_id, sign_date, points_reward) VALUES (?, ?, ?)',
+        [userId, today, rewardPoints]
+      );
+    } catch (err: any) {
+      if (err?.code === 'ER_DUP_ENTRY') requireValue(false, '今日已完成签到，明天再来领积分吧', 409);
+      throw err;
+    }
+
+    if (rewardPoints > 0) {
+      await creditReward(conn, userId, 'NORMAL_POINT', rewardPoints, 'SIGN_IN', null, '每日签到赠送普通积分');
+    }
 
     const [userRows]: any = await conn.execute(
       'SELECT normal_points FROM t_user WHERE id = ?',
@@ -180,7 +252,7 @@ export async function doSignIn(ctx: Context) {
 
   ctx.body = {
     code: 0,
-    msg: `签到成功，已赠送 ${rewardPoints} 积分`,
+    msg: result.points_earned > 0 ? `签到成功，已赠送 ${result.points_earned} 积分` : '签到成功',
     data: result
   };
 }

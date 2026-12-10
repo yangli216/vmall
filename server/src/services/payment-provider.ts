@@ -1,5 +1,6 @@
 import { query } from '../db';
 import { requireValue } from '../domain/errors';
+import { fen } from '../domain/pricing';
 import { WechatPay, WechatPayError } from './wechat-pay';
 import { simulationEnabled } from './local-simulation';
 
@@ -15,7 +16,7 @@ export class LocalPayment extends WechatPay {
     throw new Error('Simulated payments cannot call WeChat');
   }
   async prepay(order:any, openid:string) {
-    const total = Math.round(Number(order.pay_amount) * 100);
+    const total = fen(order.pay_amount);
     await query(`INSERT IGNORE INTO t_dev_payment(out_trade_no,buyer_openid,total_fen,transaction_id)
       VALUES (?,?,?,?)`, [order.order_sn,openid,total,`SIM_${order.order_sn}`]);
     const result = await this.query(order.order_sn);
