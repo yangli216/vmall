@@ -1,9 +1,9 @@
-// User-authorized test-account integration: only the development build uses the
-// local server and simulated identities. Trial/release await a formal account.
+// Cloud Run runtime configuration for wxacd102ff6eab464a (潘小兜老卤).
+// To switch develop back to local loopback testing, set allowLocalDev: true.
 const environments = {
-  develop: {cloudEnvId:'', serviceName:'pandou', allowLocalDev:true, localBaseUrl:'http://127.0.0.1:18080'},
-  trial: {cloudEnvId:'', serviceName:'pandou'},
-  release: {cloudEnvId:'', serviceName:'pandou'}
+  develop: {cloudEnvId:'prod-d9goetb9122635a8f', serviceName:'pandou', allowLocalDev:false, localBaseUrl:'http://127.0.0.1:18080'},
+  trial: {cloudEnvId:'prod-d9goetb9122635a8f', serviceName:'pandou'},
+  release: {cloudEnvId:'prod-d9goetb9122635a8f', serviceName:'pandou'}
 };
 
 function selectRuntime(version) {
