@@ -5,7 +5,7 @@ App({
     userInfo: null,
     systemConfig: {},
     cloudEnvId: '',
-    serviceName: 'pandou',
+    serviceName: 'panxiaodou',
     allowLocalDev: false
   },
 
