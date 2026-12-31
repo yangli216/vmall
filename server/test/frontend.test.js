@@ -465,9 +465,14 @@ test('member registration supports WeChat profile authorization and address mana
  assert.equal(page.data.editNickname,'西径居士');
 
  await page.submitProfileAndRegister();
- assert.ok(calls.some(c=>c.path==='/api/user/update-profile'&&c.body.nickname==='西径居士'));
- assert.ok(calls.some(c=>c.path==='/api/user/activate-free'));
+ assert.ok(calls.some(c=>c.path==='/api/user/activate-free'&&c.body.phone==='13958001122'&&c.body.nickname==='西径居士'));
  assert.equal(page.data.showProfileModal,false);
+
+ // One-tap WeChat phone registration and distinct permission error message
+ await page.onOneTapRegisterPhone({detail:{errMsg:'getPhoneNumber:fail no permission'}});
+ assert.ok(toasts.some(t=>t.includes('暂未开通微信手机号权限')));
+ await page.onOneTapRegisterPhone({detail:{code:'wx_phone_onetap_code'}});
+ assert.ok(calls.some(c=>c.path==='/api/user/activate-free'&&c.body.phone_code==='wx_phone_onetap_code'));
 
  const navRoutes=[];
  const memberNav=loadPage('member',{globalData:{},api:async()=>({})},{navigateTo:o=>navRoutes.push(o.url)});

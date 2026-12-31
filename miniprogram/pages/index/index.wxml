@@ -6,9 +6,12 @@
   <!-- 1. 头部一体化卡片 -->
   <view class="header-unified-card">
     <view class="header-top-line">
-      <view class="shop-name-block">
-        <view class="shop-title">潘小兜 · 手工老卤</view>
-        <view class="shop-sub">临安临天八弄 · 一锅老卤，按批现做</view>
+      <view class="shop-brand-pack">
+        <image class="shop-brand-logo" src="/images/logo/logo-160.png" mode="aspectFit" />
+        <view class="shop-name-block">
+          <view class="shop-title">潘小兜 · 手工老卤</view>
+          <view class="shop-sub">临安临天八弄 · 一锅老卤，按批现做</view>
+        </view>
       </view>
       <!-- 配送方式切换 -->
       <view class="segmented-control">
@@ -32,7 +35,7 @@
     <view class="address-strip">
       <view class="address-loc-group">
         <view class="address-line-primary">
-          <text class="loc-icon-circle">📍</text>
+          <image class="svg-ico-loc" src="/images/icons/pin.svg" mode="aspectFit" />
           <text class="address-bold">{{deliveryType === 1 ? (destAddress || '请填写收货地址') : config.WORKSHOP_ADDRESS}}</text>
         </view>
         <view class="address-line-secondary" wx:if="{{deliveryType === 1}}">
@@ -51,15 +54,15 @@
   <!-- 2. 香槟金尊享会员卡通栏 (集成实时积分与红包外显) -->
   <view class="champagne-vip-bar btn-press" bindtap="navToMember">
     <view class="vip-left-pack">
-      <view class="vip-star-gold">👑</view>
+      <view class="vip-star-gold"><image class="svg-ico-vip" src="/images/icons/crown.svg" mode="aspectFit" /></view>
       <view class="vip-text-pack">
         <view class="vip-title-row">
           <text class="vip-title">{{isMember ? '正在享受菜品会员价' : '潘小兜会员 · 菜品专享价'}}</text>
           <view class="vip-asset-chips" wx:if="{{isMember}}">
-            <text class="vip-chip-item gold">🪙 {{userNormalPoints || 0}}分</text>
-            <text class="vip-chip-item red">🧧 ¥{{userRedPoints || '0.00'}}</text>
-            <text class="vip-chip-item wallet" wx:if="{{userWalletBalance > 0}}">💳 ¥{{userWalletBalance}}</text>
-            <text class="vip-chip-item signin" wx:if="{{!isSignedToday && signInRewardPoints > 0}}">🎁 签到+{{signInRewardPoints}}</text>
+            <view class="vip-chip-item gold"><image class="svg-ico-chip" src="/images/icons/coin.svg" mode="aspectFit" /><text>{{userNormalPoints || 0}}分</text></view>
+            <view class="vip-chip-item red"><image class="svg-ico-chip" src="/images/icons/redpacket.svg" mode="aspectFit" /><text>¥{{userRedPoints || '0.00'}}</text></view>
+            <view class="vip-chip-item wallet" wx:if="{{userWalletBalance > 0}}"><image class="svg-ico-chip" src="/images/icons/wallet.svg" mode="aspectFit" /><text>¥{{userWalletBalance}}</text></view>
+            <view class="vip-chip-item signin" wx:if="{{!isSignedToday && signInRewardPoints > 0}}"><image class="svg-ico-chip" src="/images/icons/gift.svg" mode="aspectFit" /><text>签到+{{signInRewardPoints}}</text></view>
           </view>
         </view>
         <view class="vip-desc">{{isMember ? '先红包抵扣再积分满减，储值充就送积分' : (config.MEMBER_ENTRY_MODE === 'FREE' ? '注册/授权手机号即享会员价' + (config.REGISTER_BONUS_POINTS > 0 ? '，赠 ' + config.REGISTER_BONUS_POINTS + ' 积分' : '') : '入会规则请前往会员中心查看')}}</view>
@@ -99,7 +102,10 @@
     <view wx:for="{{dishes}}" wx:key="id" class="dish-item-card {{item.status === 0 || item.stock_qty <= 0 ? 'sold-out' : ''}}">
       <view class="dish-img-box">
         <image wx:if="{{item.cover_img}}" src="{{item.cover_img}}" class="dish-real-img" mode="aspectFill" binderror="onImageError" data-index="{{index}}"></image>
-        <view wx:else class="dish-photo-placeholder"><text>卤</text><text class="placeholder-caption">手工慢卤</text></view>
+        <view wx:else class="dish-photo-placeholder">
+          <image class="placeholder-logo" src="/images/logo/logo-96.png" mode="aspectFit" />
+          <text class="placeholder-caption">手工慢卤</text>
+        </view>
         <view wx:if="{{item.badge}}" class="dish-floating-badge">{{item.badge}}</view>
         <view wx:if="{{item.status === 0 || item.stock_qty <= 0}}" class="dish-soldout-overlay">本批已售罄</view>
       </view>
@@ -135,6 +141,7 @@
 
   <!-- 5. 官方资质备案说明 -->
   <view class="official-license-footer">
+    <image class="license-brand-logo" src="/images/logo/logo-96.png" mode="aspectFit" />
     <view>实体经营者：杭州临安潘小兜食品小作坊</view>
     <view>许可证编号：JY13301850326102 (含网络经营)</view>
     <view>工坊基地：{{config.WORKSHOP_ADDRESS}}</view>
@@ -166,12 +173,12 @@
       <!-- 顶置醒目履约方式大 Tab：作坊自送 / 到店自提 (全宽双分栏胶囊，一眼看清，支持随时切换) -->
       <view class="checkout-delivery-tabs">
         <view class="delivery-tab-btn {{deliveryType === 1 ? 'active' : ''}}" catchtap="changeDrawerDelType" data-type="1">
-          <text class="tab-emoji">🛵</text>
+          <image class="svg-ico-tab" src="/images/icons/truck.svg" mode="aspectFit" />
           <text class="tab-main-text">作坊自送</text>
           <text class="tab-sub-tip">送货上门</text>
         </view>
         <view class="delivery-tab-btn {{deliveryType === 2 ? 'active' : ''}}" catchtap="changeDrawerDelType" data-type="2">
-          <text class="tab-emoji">🏪</text>
+          <image class="svg-ico-tab" src="/images/icons/store.svg" mode="aspectFit" />
           <text class="tab-main-text">到店自提</text>
           <text class="tab-sub-tip">免运费</text>
         </view>
@@ -182,7 +189,7 @@
         <!-- 头部行：标签与针对当前模式的修改按钮 -->
         <view class="fulfillment-card-head">
           <view class="head-title-tag">
-            <text class="head-icon">{{deliveryType === 1 ? '📍' : '🏪'}}</text>
+            <image class="svg-ico-head" src="{{deliveryType === 1 ? '/images/icons/pin.svg' : '/images/icons/store.svg'}}" mode="aspectFit" />
             <text class="head-label">{{deliveryType === 1 ? '配送信息（送货上门）' : '自提信息（到店取餐）'}}</text>
             <text class="head-badge" wx:if="{{deliveryType === 1 && deliveryArea}}">{{deliveryArea}}</text>
           </view>
@@ -203,7 +210,7 @@
               <text class="contact-phone">{{receiverPhone || '未填手机号'}}</text>
             </view>
             <view class="card-empty-line" wx:if="{{!destAddress && !receiverName}}">
-              <text class="empty-hint">📍 暂未设置配送地址，点击添加 ›</text>
+              <view class="empty-hint-row"><image class="svg-ico-chip" src="/images/icons/pin.svg" mode="aspectFit" /><text class="empty-hint">暂未设置配送地址，点击添加 ›</text></view>
             </view>
           </block>
 
@@ -263,47 +270,72 @@
 
         <!-- 双积分及储值抵扣设置卡片 (顺序：先红包全额抵扣，再普通积分满减，最后储值余额) -->
         <view class="deduct-compact-card">
-          <!-- 1. 推荐红包抵扣单行 -->
-          <view class="deduct-compact-row">
-            <view class="deduct-compact-left">
-              <text class="deduct-icon">🧧</text>
-              <text class="deduct-compact-title red">推荐红包</text>
-              <text class="deduct-compact-sub red">余额 ¥{{userRedPoints}}</text>
-              <text class="deduct-rule-tag red" wx:if="{{!useRedPoints}}">先抵{{redLimitPercent}}%</text>
-            </view>
-            <view class="deduct-compact-right">
-              <view class="red-compact-pill" wx:if="{{useRedPoints}}">
-                <text class="pill-prefix">-¥</text>
-                <input disabled="{{submitting || !isMember}}" type="digit" class="red-compact-input" value="{{inputRedAmount}}" bindinput="onRedAmountChange" />
+          <!-- 1. 推荐红包抵扣 -->
+          <view class="deduct-compact-row {{!canUseRedPoints ? 'is-disabled' : ''}}">
+            <view class="deduct-compact-body">
+              <view class="deduct-compact-left">
+                <image class="svg-ico-deduct" src="/images/icons/redpacket.svg" mode="aspectFit" />
+                <text class="deduct-compact-title red">推荐红包</text>
+                <text class="deduct-compact-sub red">余额 ¥{{userRedPoints}}</text>
+                <text class="deduct-saved-tag" wx:if="{{useRedPoints && calcResult.red_deduct > 0}}">-¥{{calcResult.red_deduct}}</text>
+                <text class="deduct-rule-tag red" wx:elif="{{canUseRedPoints}}">先抵{{redLimitPercent}}%</text>
+                <text class="deduct-unavail-tag" wx:else>不可用</text>
               </view>
-              <switch class="compact-switch" disabled="{{submitting || !isMember}}" checked="{{useRedPoints}}" color="#D9480F" bindchange="toggleRedPoints" />
+              <view class="deduct-rule-desc">
+                <text wx:if="{{!isMember}}">开通会员后推荐好友消费可得红包</text>
+                <text wx:elif="{{!canUseRedPoints}}">暂无可用红包，推荐好友下单即享返利</text>
+                <text wx:elif="{{useRedPoints && calcResult.red_deduct > 0}}">已优先抵扣货款 ¥{{calcResult.red_deduct}}</text>
+                <text wx:else>优先抵扣货款，本单最高可抵货款 {{redLimitPercent}}%</text>
+              </view>
+            </view>
+            <view class="deduct-compact-right">
+              <view class="red-compact-pill" wx:if="{{useRedPoints && canUseRedPoints}}">
+                <text class="pill-prefix">-¥</text>
+                <input disabled="{{submitting || !canUseRedPoints}}" type="digit" class="red-compact-input" value="{{inputRedAmount}}" bindinput="onRedAmountChange" />
+              </view>
+              <switch class="compact-switch" disabled="{{submitting || !canUseRedPoints}}" checked="{{useRedPoints && canUseRedPoints}}" color="#D9480F" bindchange="toggleRedPoints" />
             </view>
           </view>
 
-          <!-- 2. 普通积分单行 -->
-          <view class="deduct-compact-row border-top">
-            <view class="deduct-compact-left">
-              <text class="deduct-icon">🪙</text>
-              <text class="deduct-compact-title">积分满减</text>
-              <text class="deduct-compact-sub">可用 {{userNormalPoints}} 分</text>
-              <text class="deduct-saved-tag" wx:if="{{useNormalPoints && calcResult.normal_deduct > 0}}">-¥{{calcResult.normal_deduct}}</text>
-              <text class="deduct-rule-tag" wx:else>满100抵¥5</text>
+          <!-- 2. 普通积分满减 -->
+          <view class="deduct-compact-row border-top {{!canUseNormalPoints ? 'is-disabled' : ''}}">
+            <view class="deduct-compact-body">
+              <view class="deduct-compact-left">
+                <image class="svg-ico-deduct" src="/images/icons/coin.svg" mode="aspectFit" />
+                <text class="deduct-compact-title">积分满减</text>
+                <text class="deduct-compact-sub">可用 {{userNormalPoints}} 分</text>
+                <text class="deduct-saved-tag" wx:if="{{useNormalPoints && calcResult.normal_deduct > 0}}">-¥{{calcResult.normal_deduct}}</text>
+                <text class="deduct-rule-tag" wx:elif="{{canUseNormalPoints}}">满100抵¥5</text>
+                <text class="deduct-unavail-tag" wx:else>未满100分</text>
+              </view>
+              <view class="deduct-rule-desc">
+                <text wx:if="{{!canUseNormalPoints}}">每单满100分抵¥5，还差 {{normalPointsGap}} 分可用</text>
+                <text wx:elif="{{useNormalPoints && calcResult.normal_deduct > 0}}">已用 {{calcResult.used_normal_points || 100}} 分抵扣 ¥{{calcResult.normal_deduct}}</text>
+                <text wx:elif="{{useNormalPoints}}">红包抵扣后剩余货款不足¥5，本单暂不扣分</text>
+                <text wx:else>每单满100分抵¥5，勾选后立减 ¥5</text>
+              </view>
             </view>
             <view class="deduct-compact-right">
-              <switch class="compact-switch" disabled="{{submitting}}" checked="{{useNormalPoints}}" color="#D9480F" bindchange="toggleNormalPoints" />
+              <switch class="compact-switch" disabled="{{submitting || !canUseNormalPoints}}" checked="{{useNormalPoints && canUseNormalPoints}}" color="#D9480F" bindchange="toggleNormalPoints" />
             </view>
           </view>
 
-          <!-- 3. 储值余额抵扣单行 -->
-          <view class="deduct-compact-row border-top" wx:if="{{userWalletBalance > 0}}">
-            <view class="deduct-compact-left">
-              <text class="deduct-icon">💳</text>
-              <text class="deduct-compact-title">储值余额</text>
-              <text class="deduct-compact-sub">可用 ¥{{userWalletBalance}}</text>
-              <text class="deduct-saved-tag" wx:if="{{useWalletBalance && calcResult.wallet_deduct > 0}}">-¥{{calcResult.wallet_deduct}}</text>
+          <!-- 3. 储值余额抵扣 -->
+          <view class="deduct-compact-row border-top" wx:if="{{canUseWallet}}">
+            <view class="deduct-compact-body">
+              <view class="deduct-compact-left">
+                <image class="svg-ico-deduct" src="/images/icons/wallet.svg" mode="aspectFit" />
+                <text class="deduct-compact-title">储值余额</text>
+                <text class="deduct-compact-sub">可用 ¥{{userWalletBalance}}</text>
+                <text class="deduct-saved-tag" wx:if="{{useWalletBalance && calcResult.wallet_deduct > 0}}">-¥{{calcResult.wallet_deduct}}</text>
+              </view>
+              <view class="deduct-rule-desc">
+                <text wx:if="{{useWalletBalance && calcResult.wallet_deduct > 0}}">已抵扣 ¥{{calcResult.wallet_deduct}}</text>
+                <text wx:else>优先于微信实付抵扣，可与红包/积分叠加</text>
+              </view>
             </view>
             <view class="deduct-compact-right">
-              <switch class="compact-switch" disabled="{{submitting}}" checked="{{useWalletBalance}}" color="#D9480F" bindchange="toggleWalletBalance" />
+              <switch class="compact-switch" disabled="{{submitting || !canUseWallet}}" checked="{{useWalletBalance && canUseWallet}}" color="#D9480F" bindchange="toggleWalletBalance" />
             </view>
           </view>
         </view>
@@ -369,7 +401,7 @@
       </view>
       <view class="contact-modal-body">
         <view class="switch-to-delivery-hint btn-press" bindtap="switchToDeliveryAndManageAddress">
-          <text class="hint-icon">🛵</text>
+          <image class="svg-ico-tab" src="/images/icons/truck.svg" mode="aspectFit" />
           <text class="hint-text">需要送货上门？点击切换为作坊自送 ›</text>
         </view>
         <view class="contact-input-field">

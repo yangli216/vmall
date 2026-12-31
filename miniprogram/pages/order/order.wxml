@@ -35,7 +35,9 @@
 
   <!-- 空态提示 -->
   <view wx:if="{{!orders.length && !loading && !error}}" class="empty-order-card">
-    <view class="empty-order-symbol">卤</view>
+    <view class="empty-order-symbol">
+      <image class="empty-order-logo" src="/images/logo/logo-160.png" mode="aspectFit" />
+    </view>
     <view class="empty-title">还没有这类订单</view>
     <view class="empty-desc">挑几份喜欢的老卤，预约下一锅新鲜</view>
     <button class="btn-go-menu btn-press" bindtap="navToMenu">挑选卤味</button>
@@ -46,6 +48,7 @@
     <!-- A. 卡片头部：店铺/履约标签 + 状态 -->
     <view class="order-card-header" data-id="{{item.id}}" bindtap="expand">
       <view class="header-left">
+        <image class="order-brand-logo" src="/images/logo/logo-96.png" mode="aspectFit" />
         <text class="shop-brand-name">潘小兜·手工老卤</text>
         <text class="delivery-badge {{item.delivery_type === 1 ? 'dispatch' : 'pickup'}}">{{item.delivery_type === 1 ? '作坊自送' : '到店自提'}}</text>
       </view>
@@ -63,7 +66,7 @@
                src="{{item.items[0].product_img}}" 
                mode="aspectFill" />
         <view wx:else class="goods-img-placeholder">
-          <text class="seal-char">老卤</text>
+          <image class="goods-placeholder-logo" src="/images/logo/logo-96.png" mode="aspectFit" />
         </view>
         <view class="goods-count-badge" wx:if="{{item.items && item.items.length > 1}}">
           共{{item.items.length}}种
@@ -126,7 +129,7 @@
         付款时限已到，等待服务端核对关单。若已付款，请查询支付结果，勿重复下单。
       </view>
       <view wx:else>
-        付款截止 {{item.expires_at}}（北京时间）。超时关单后返还已占用积分。
+        付款截止 {{item.expires_at}}，超时自动关单并退还积分
       </view>
     </view>
     <view wx:if="{{item.order_status === 70}}" class="cooking-hint-box">微信退款处理中，资金及积分以渠道确认结果为准。{{item.refund_error}}</view>

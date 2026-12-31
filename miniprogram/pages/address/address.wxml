@@ -11,7 +11,7 @@
     <view class="empty-address-box" wx:if="{{!addressList.length}}">
       <text class="empty-pin">📍</text>
       <text class="empty-title">还没有添加收货地址</text>
-      <text class="empty-desc">支持微信一键导入或地图定位选址，下单免重填</text>
+      <text class="empty-desc">支持微信导入或地图定位，下单免重填</text>
     </view>
 
     <view class="address-cards-list" wx:else>

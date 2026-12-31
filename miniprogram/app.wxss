@@ -1,16 +1,22 @@
-/** 全局轻盈通透新中式美学变量 **/
+/** 潘小兜品牌视觉美学变量（源自 Logo：招牌金黄 / 浓酱深棕 / 焦糖暖橙 / 鸭舌帽蓝 / 奶油纸白） **/
 page {
-  --bg-page: #F8F9FA;
+  --bg-page: #F7F3EC;
   --card-white: #FFFFFF;
-  --brand-red: #D9480F;
-  --brand-red-light: #FFF0EB;
-  --champagne-gold: #B45309;
-  --champagne-bg: #FFF9F2;
-  --champagne-border: #FDE68A;
-  --text-main: #1F2937;
-  --text-sub: #6B7280;
-  --text-light: #9CA3AF;
-  --border-soft: #F1F3F5;
+  --brand-red: #C84E16;
+  --brand-red-light: #FFF2E5;
+  --brand-gold: #F7B917;
+  --brand-gold-soft: #FFF5D1;
+  --brand-gold-border: #F2D078;
+  --brand-brown: #4E2A14;
+  --brand-blue: #4D7DB8;
+  --brand-blue-soft: #EEF5FC;
+  --champagne-gold: #9A5B06;
+  --champagne-bg: #FFF9EB;
+  --champagne-border: #F3D98B;
+  --text-main: #422514;
+  --text-sub: #7D6452;
+  --text-light: #A38E7B;
+  --border-soft: #ECE3D5;
   background-color: var(--bg-page);
   color: var(--text-main);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;

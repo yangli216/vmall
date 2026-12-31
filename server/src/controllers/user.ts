@@ -7,11 +7,29 @@ import { fen } from '../domain/pricing';
 import { chinaDate } from '../domain/batches';
 import { resolveWechatPhoneNumber } from '../services/wechat-code';
 
+const DUPLICATE_PHONE_MSG = '该手机号已被其他账号绑定，请更换手机号或联系掌柜';
+
+async function assertPhoneAvailable(conn: any, phone: string, userId: number) {
+  if (!phone) return;
+  const [owners]: any = await conn.execute(
+    'SELECT id FROM t_user WHERE phone = ? AND id != ? LIMIT 1 FOR UPDATE',
+    [phone, userId]
+  );
+  requireValue(!owners.length, DUPLICATE_PHONE_MSG, 409);
+}
+
+function rethrowDuplicatePhone(err: any): never {
+  if (err?.code === 'ER_DUP_ENTRY') {
+    requireValue(false, DUPLICATE_PHONE_MSG, 409);
+  }
+  throw err;
+}
+
 export async function getOrCreateCurrentUser(ctx: Context) {
   const rows: any = await query(`SELECT u.*, r.invite_code AS referrer_code, r.nickname AS referrer_name
     FROM t_user u LEFT JOIN t_user r ON r.id = u.referrer_id WHERE u.id = ?`, [ctx.state.user.id]);
   const user = rows[0];
-  const { openid, member_source, forfeited_red_rewards, ...safe } = user;
+  const { openid, member_source, forfeited_red_rewards, bound_phone, ...safe } = user;
   ctx.body = { code: 0, msg: 'ok', data: { ...safe, is_admin: ctx.state.user.is_admin,
     red_packet_points: Number(user.red_packet_points).toFixed(2),
     wallet_balance: Number(user.wallet_balance || 0).toFixed(2),
@@ -19,6 +37,7 @@ export async function getOrCreateCurrentUser(ctx: Context) {
 }
 export async function updateProfile(ctx: Context) {
   const body = ctx.request.body as any, fields: string[] = [], params: any[] = [];
+  let nextPhone: string | undefined;
   if (body.nickname !== undefined) { fields.push('nickname = ?'); params.push(text(body.nickname, '昵称', 50)); }
   if (body.avatar_url !== undefined) {
     const value = text(body.avatar_url, '头像地址', 500, false);
@@ -26,11 +45,22 @@ export async function updateProfile(ctx: Context) {
     fields.push('avatar_url = ?'); params.push(value);
   }
   if (body.phone !== undefined) {
-    requireValue(body.phone==='' || (typeof body.phone==='string' && /^1[3-9]\d{9}$/.test(body.phone)), '手机号无效');
-    fields.push('phone = ?'); params.push(body.phone);
+    const raw = typeof body.phone === 'string' ? body.phone.trim() : body.phone;
+    requireValue(raw === '' || (typeof raw === 'string' && /^1[3-9]\d{9}$/.test(raw)), '手机号无效');
+    nextPhone = raw;
+    fields.push('phone = ?'); params.push(raw);
   }
   requireValue(fields.length, '没有可保存的资料');
-  await query(`UPDATE t_user SET ${fields.join(', ')} WHERE id = ?`, [...params, ctx.state.user.id]);
+  if (nextPhone) {
+    await withTransaction(async conn => {
+      await assertPhoneAvailable(conn, nextPhone!, ctx.state.user.id);
+      try {
+        await conn.execute(`UPDATE t_user SET ${fields.join(', ')} WHERE id = ?`, [...params, ctx.state.user.id]);
+      } catch (err: any) { rethrowDuplicatePhone(err); }
+    });
+  } else {
+    await query(`UPDATE t_user SET ${fields.join(', ')} WHERE id = ?`, [...params, ctx.state.user.id]);
+  }
   ctx.body = { code: 0, msg: '资料已保存' };
 }
 export async function verifyAdminPasscode(ctx: Context) {
@@ -83,7 +113,12 @@ export async function exitMembership(ctx: Context) {
 export async function bindWechatPhone(ctx: Context) {
   const body = (ctx.request.body || {}) as any;
   const phone = await resolveWechatPhoneNumber(body.code);
-  await query('UPDATE t_user SET phone = ? WHERE id = ?', [phone, ctx.state.user.id]);
+  await withTransaction(async conn => {
+    await assertPhoneAvailable(conn, phone, ctx.state.user.id);
+    try {
+      await conn.execute('UPDATE t_user SET phone = ? WHERE id = ?', [phone, ctx.state.user.id]);
+    } catch (err: any) { rethrowDuplicatePhone(err); }
+  });
   ctx.body = { code: 0, msg: '手机号已绑定', data: { phone } };
 }
 
@@ -103,12 +138,7 @@ export async function activateFreeMembership(ctx: Context) {
     const resolvedPhone = wxPhone || manualPhone || String(user.phone || '').trim();
     requireValue(/^1[3-9]\d{9}$/.test(resolvedPhone), '请先授权或填写有效11位手机号完成注册');
 
-    const [phoneOwners]: any = await conn.execute(
-      'SELECT id, is_member, register_bonus_granted FROM t_user WHERE phone = ? AND id != ? FOR UPDATE',
-      [resolvedPhone, ctx.state.user.id]
-    );
-    requireValue(!phoneOwners.some((r: any) => Number(r.is_member) === 1), '该手机号已绑定其他会员账号，请更换手机号或联系掌柜', 409);
-    const phoneAlreadyClaimedBonus = phoneOwners.some((r: any) => Number(r.register_bonus_granted) === 1);
+    await assertPhoneAvailable(conn, resolvedPhone, ctx.state.user.id);
 
     const updates: string[] = ["is_member = 1", "member_opt_out = 0", "member_source = 'FREE'", "phone = ?"];
     const params: any[] = [resolvedPhone];
@@ -127,11 +157,11 @@ export async function activateFreeMembership(ctx: Context) {
     const bonusPoints = Math.max(0, Math.floor(Number(config.REGISTER_BONUS_POINTS || 0)));
     if (Number(user.register_bonus_granted || 0) === 0) {
       updates.push('register_bonus_granted = 1');
-      if (!phoneAlreadyClaimedBonus) {
-        grantedBonus = bonusPoints;
-      }
+      grantedBonus = bonusPoints;
     }
-    await conn.execute(`UPDATE t_user SET ${updates.join(', ')} WHERE id = ?`, [...params, ctx.state.user.id]);
+    try {
+      await conn.execute(`UPDATE t_user SET ${updates.join(', ')} WHERE id = ?`, [...params, ctx.state.user.id]);
+    } catch (err: any) { rethrowDuplicatePhone(err); }
     if (grantedBonus > 0) {
       await creditReward(conn, ctx.state.user.id, 'NORMAL_POINT', grantedBonus, 'REGISTER_BONUS', null, '注册会员赠送普通积分');
     }

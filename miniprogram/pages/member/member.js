@@ -207,10 +207,47 @@ Page({
     this.setData({ editPhone: (e.detail.value || '').trim() });
   },
 
-  async onGetPhoneNumber(e) {
-    const code = e && e.detail && e.detail.code;
+  resolvePhoneAuthError(detail) {
+    const errMsg = String((detail && detail.errMsg) || '').toLowerCase();
+    const errno = Number(detail && detail.errno);
+    if (errMsg.includes('deny') || errMsg.includes('cancel')) {
+      return '已取消微信授权，可在下方手动输入手机号';
+    }
+    if (errMsg.includes('no permission') || errMsg.includes('not verified') || errno === 1400001 || errno === 104) {
+      return '当前小程序暂未开通微信手机号权限，请先手动输入手机号';
+    }
+    return '微信授权未成功，请手动输入手机号';
+  },
+
+  async onOneTapRegisterPhone(e) {
+    if (this.data.wxPhoneLoading || this.data.profileSubmitting) return;
+    const detail = (e && e.detail) || {};
+    const code = detail.code;
     if (!code) {
-      wx.showToast({ title: '已取消微信授权，也可手动输入手机号', icon: 'none' });
+      wx.showToast({ title: this.resolvePhoneAuthError(detail), icon: 'none', duration: 2800 });
+      return;
+    }
+    this.setData({ wxPhoneLoading: true, profileSubmitting: true });
+    try {
+      const regRes = await app.api('/api/user/activate-free', 'POST', { phone_code: code });
+      const toastTitle = (regRes && regRes.bonus_points > 0)
+        ? `🎉 注册成功，赠${regRes.bonus_points}积分`
+        : '🎉 会员注册成功';
+      wx.showToast({ title: toastTitle, icon: 'success' });
+      this.setData({ showProfileModal: false });
+      await this.loadData();
+    } catch (err) {
+      wx.showToast({ title: err.message || '快捷授权暂不可用，请手动输入手机号', icon: 'none', duration: 2800 });
+    } finally {
+      this.setData({ wxPhoneLoading: false, profileSubmitting: false });
+    }
+  },
+
+  async onGetPhoneNumber(e) {
+    const detail = (e && e.detail) || {};
+    const code = detail.code;
+    if (!code) {
+      wx.showToast({ title: this.resolvePhoneAuthError(detail), icon: 'none', duration: 2800 });
       return;
     }
     this.setData({ wxPhoneLoading: true });
@@ -221,7 +258,7 @@ Page({
         wx.showToast({ title: '手机号获取成功', icon: 'success' });
       }
     } catch (err) {
-      wx.showToast({ title: err.message || '请手工输入11位手机号', icon: 'none' });
+      wx.showToast({ title: err.message || '请手工输入11位手机号', icon: 'none', duration: 2800 });
     } finally {
       this.setData({ wxPhoneLoading: false });
     }
@@ -244,20 +281,22 @@ Page({
 
     this.setData({ profileSubmitting: true });
     try {
-      const payload = { nickname };
-      if (avatarUrl) payload.avatar_url = avatarUrl;
-      if (phone) payload.phone = phone;
-
-      await app.api('/api/user/update-profile', 'POST', payload);
-
       let toastTitle = '保存成功';
       if (registeringMember) {
-        const regRes = await app.api('/api/user/activate-free', 'POST', payload);
+        const regPayload = { phone };
+        if (this.data.editNickname) regPayload.nickname = this.data.editNickname;
+        if (avatarUrl) regPayload.avatar_url = avatarUrl;
+        const regRes = await app.api('/api/user/activate-free', 'POST', regPayload);
         if (regRes && regRes.bonus_points > 0) {
           toastTitle = `🎉 注册成功，赠${regRes.bonus_points}积分`;
         } else {
           toastTitle = '🎉 会员注册成功';
         }
+      } else {
+        const payload = { nickname };
+        if (avatarUrl) payload.avatar_url = avatarUrl;
+        if (phone) payload.phone = phone;
+        await app.api('/api/user/update-profile', 'POST', payload);
       }
 
       wx.showToast({ title: toastTitle, icon: 'success' });
@@ -516,14 +555,16 @@ Page({
     const code = this.data.isMember && this.data.userInfo && this.data.userInfo.invite_code;
     return {
       title: '潘小兜老卤 · 预约现做，会员享菜品专属价',
-      path: code ? `/pages/index/index?referrer=${encodeURIComponent(code)}` : '/pages/index/index'
+      path: code ? `/pages/index/index?referrer=${encodeURIComponent(code)}` : '/pages/index/index',
+      imageUrl: '/images/logo/share-card-500x400.jpg'
     };
   },
   onShareTimeline() {
     const code = this.data.isMember && this.data.userInfo && this.data.userInfo.invite_code;
     return {
       title: '潘小兜老卤 · 预约现做，新鲜现卤到店自提或周边自送',
-      query: code ? `referrer=${encodeURIComponent(code)}` : ''
+      query: code ? `referrer=${encodeURIComponent(code)}` : '',
+      imageUrl: '/images/logo/share-timeline-300x300.jpg'
     };
   }
 });

@@ -11,7 +11,9 @@ Page({
       { id: 3, name: '麻辣鸭副件',iconNormal:'/images/category/cat_3.png',iconActive:'/images/category/cat_3_active.png' },
       { id: 4, name: '爽脆下酒菜',iconNormal:'/images/category/cat_4.png',iconActive:'/images/category/cat_4_active.png' },{id:5,name:'手工饮品'}],
     currentCatId: 0, allDishes: [], dishes: [], cart: {}, cartList: [], cartCount: 0, cartTotal: '0.00', isDrawerOpen: false,
-    orderRemark: '', isMember: false, myReferralCode: '', userNormalPoints: 0, userRedPoints: '0.00', userWalletBalance: '0.00', useNormalPoints: false, useRedPoints: false, useWalletBalance: false,
+    orderRemark: '', isMember: false, myReferralCode: '', userNormalPoints: 0, userRedPoints: '0.00', userWalletBalance: '0.00',
+    canUseRedPoints: false, canUseNormalPoints: false, canUseWallet: false, normalPointsGap: 100, maxNormalPointsDeduct: 0,
+    useNormalPoints: false, useRedPoints: false, useWalletBalance: false,
     inputRedAmount: '0.00', loadingProducts: true, productError: '', calcError: '', calcReady: false, calculating: false, submitting: false,
     redLimitPercent: 100, signInRewardPoints: 10, calcResult: {}, contactFormOpen: false,
     showAddressPicker: false, addressList: [],
@@ -63,10 +65,22 @@ Page({
         nextCategories = [{ id: 0, name: '全部卤味' }].concat(remoteCats.map(c => Object.assign({ id: c.id, name: c.name }, iconMap[c.id] || {})));
         if (nextCatId !== 0 && !nextCategories.some(c => c.id === nextCatId)) nextCatId = 0;
       }
+      const normalPts = Math.max(0, Math.floor(Number(user.normal_points || 0)));
+      const redPtsNum = Number(user.red_packet_points || 0);
+      const walletNum = Number(user.wallet_balance || 0);
+      const isMemberFlag = user.is_member === 1;
+      const canUseRedPoints = isMemberFlag && redPtsNum > 0;
+      const canUseNormalPoints = normalPts >= 100;
+      const canUseWallet = walletNum > 0;
       this.setData({ slots: business.slots, slotIndex,fullBatchText, currentBatchText: business.slots[slotIndex] ? business.slots[slotIndex].label : fullBatchText ? '可预约批次已接满' : '当前暂无可预约批次',
         config: business.config, deliveryAreas: business.delivery_areas, redLimitPercent: Math.round(Number(business.config.RED_PACKET_MAX_DEDUCT_RATIO) * 100),
-        isMember: user.is_member === 1, myReferralCode: user.invite_code || '', userNormalPoints: user.normal_points, userRedPoints: user.red_packet_points, userWalletBalance: user.wallet_balance || '0.00',
-        useWalletBalance: Number(user.wallet_balance || 0) > 0 ? this.data.useWalletBalance : false,
+        isMember: isMemberFlag, myReferralCode: user.invite_code || '', userNormalPoints: normalPts, userRedPoints: user.red_packet_points, userWalletBalance: user.wallet_balance || '0.00',
+        canUseRedPoints, canUseNormalPoints, canUseWallet,
+        normalPointsGap: Math.max(0, 100 - normalPts),
+        maxNormalPointsDeduct: Math.floor(normalPts / 100) * 5,
+        useRedPoints: canUseRedPoints ? this.data.useRedPoints : false,
+        useNormalPoints: canUseNormalPoints ? this.data.useNormalPoints : false,
+        useWalletBalance: canUseWallet ? this.data.useWalletBalance : false,
         inputRedAmount: user.red_packet_points, isSignedToday: signRes ? Boolean(signRes.is_signed_today) : false,
         signInRewardPoints: signRes && signRes.reward_points !== undefined ? Number(signRes.reward_points) : Number(business.config.SIGNIN_REWARD_POINTS || 10),
         categories: nextCategories, currentCatId: nextCatId });
@@ -245,9 +259,33 @@ Page({
   onContactInput(e) { if(this.data.submitting)return; const field = e.currentTarget.dataset.field; if (!['receiverName','receiverPhone','destAddress'].includes(field)) return; this.setData({ [field]: e.detail.value }); this.requestId = null; this.saveContact(); },
   onAreaChange(e) { if(this.data.submitting)return; this.setData({ deliveryArea: this.data.deliveryAreas[Number(e.detail.value)] }); this.requestId = null; this.saveContact(); },
   saveContact() { wx.setStorageSync('pandou_contact', { receiverName: this.data.receiverName, receiverPhone: this.data.receiverPhone, destAddress: this.data.destAddress, deliveryArea: this.data.deliveryArea, deliveryLat: this.data.deliveryLat ?? null, deliveryLng: this.data.deliveryLng ?? null }); },
-  toggleNormalPoints(e) { if(this.data.submitting)return; this.setData({ useNormalPoints: e.detail.value }); this.calculateBill(); },
-  toggleRedPoints(e) { if(this.data.submitting)return; this.setData({ useRedPoints: e.detail.value }); this.calculateBill(); },
-  toggleWalletBalance(e) { if(this.data.submitting)return; this.setData({ useWalletBalance: e.detail.value }); this.calculateBill(); },
+  toggleNormalPoints(e) {
+    if (this.data.submitting) return;
+    if (e.detail.value && !this.data.canUseNormalPoints) {
+      this.setData({ useNormalPoints: false });
+      return wx.showToast({ title: `满100分可用，还差${this.data.normalPointsGap}分`, icon: 'none' });
+    }
+    this.setData({ useNormalPoints: e.detail.value });
+    this.calculateBill();
+  },
+  toggleRedPoints(e) {
+    if (this.data.submitting) return;
+    if (e.detail.value && !this.data.canUseRedPoints) {
+      this.setData({ useRedPoints: false });
+      return wx.showToast({ title: this.data.isMember ? '暂无可用推荐红包' : '开通会员后可使用推荐红包', icon: 'none' });
+    }
+    this.setData({ useRedPoints: e.detail.value });
+    this.calculateBill();
+  },
+  toggleWalletBalance(e) {
+    if (this.data.submitting) return;
+    if (e.detail.value && !this.data.canUseWallet) {
+      this.setData({ useWalletBalance: false });
+      return wx.showToast({ title: '暂无可用储值余额', icon: 'none' });
+    }
+    this.setData({ useWalletBalance: e.detail.value });
+    this.calculateBill();
+  },
   onRedAmountChange(e) { if(this.data.submitting)return; this.setData({ inputRedAmount: e.detail.value }); this.calculateBill(); },
   onRemarkInput(e) { if(this.data.submitting)return; this.setData({ orderRemark: e.detail.value }); this.requestId = null; },
   payload() {
@@ -334,14 +372,16 @@ Page({
     const code = this.data.isMember && this.data.myReferralCode;
     return {
       title: '潘小兜老卤 · 预约现做，会员享菜品专属价',
-      path: code ? `/pages/index/index?referrer=${encodeURIComponent(code)}` : '/pages/index/index'
+      path: code ? `/pages/index/index?referrer=${encodeURIComponent(code)}` : '/pages/index/index',
+      imageUrl: '/images/logo/share-card-500x400.jpg'
     };
   },
   onShareTimeline() {
     const code = this.data.isMember && this.data.myReferralCode;
     return {
       title: '潘小兜老卤 · 预约现做，新鲜现卤到店自提或周边自送',
-      query: code ? `referrer=${encodeURIComponent(code)}` : ''
+      query: code ? `referrer=${encodeURIComponent(code)}` : '',
+      imageUrl: '/images/logo/share-timeline-300x300.jpg'
     };
   }
 });

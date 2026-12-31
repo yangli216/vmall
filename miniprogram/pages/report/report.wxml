@@ -1,8 +1,7 @@
 <view class="page">
  <dev-banner />
-  <view class="header-row">
-    <view class="title">经营日报</view>
-    <view class="today-pill" wx:if="{{date !== today}}" bindtap="goToday">回到今天</view>
+  <view class="header-row" wx:if="{{date !== today}}">
+    <view class="today-pill" bindtap="goToday">回到今天</view>
   </view>
   <view class="date-bar">
     <view class="date-nav-btn" data-delta="-1" bindtap="shiftDate">‹ 前一天</view>

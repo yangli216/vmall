@@ -127,6 +127,7 @@ CREATE TABLE `t_user` (
   `id` BIGINT AUTO_INCREMENT PRIMARY KEY,
   `openid` VARCHAR(64) NOT NULL UNIQUE COMMENT '微信用户OpenID(云托管免鉴权注入)',
   `phone` VARCHAR(20) DEFAULT '' COMMENT '用户手机号',
+  `bound_phone` VARCHAR(20) GENERATED ALWAYS AS (NULLIF(`phone`, '')) STORED COMMENT '非空手机号唯一键辅助列',
   `nickname` VARCHAR(50) DEFAULT '临安食客' COMMENT '微信昵称',
   `avatar_url` VARCHAR(500) DEFAULT '' COMMENT '头像URL',
   `is_member` TINYINT(1) DEFAULT 0 COMMENT '会员身份：0非会员，1尊享会员',
@@ -147,6 +148,8 @@ CREATE TABLE `t_user` (
   `total_consume_amount` DECIMAL(10,2) DEFAULT 0.00 COMMENT '累计消费实付金额',
   `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
   `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uk_bound_phone` (`bound_phone`),
+  INDEX `idx_phone` (`phone`),
   INDEX `idx_referrer` (`referrer_id`),
   INDEX `idx_invite_code` (`invite_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户与会员账户表';

@@ -1357,3 +1357,208 @@
 .tier-amount { font-size: 32rpx; font-weight: 800; color: #382B1E; }
 .tier-bonus { font-size: 22rpx; font-weight: 700; color: #D9480F; }
 .tier-label { font-size: 20rpx; color: #8C7561; }
+
+/* 极简一键注册入会样式 */
+.register-perks-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12rpx;
+  margin-bottom: 24rpx;
+}
+.register-perk-pill {
+  font-size: 22rpx;
+  color: #9A3412;
+  background: #FFF7ED;
+  border: 1rpx solid #FED7AA;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  font-weight: 500;
+}
+.btn-wx-onetap-register {
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  background: linear-gradient(135deg, #07C160 0%, #059669 100%);
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 700;
+  border-radius: 44rpx;
+  border: 0;
+  padding: 0;
+  margin: 0 0 24rpx 0;
+  box-shadow: 0 8rpx 20rpx rgba(7, 193, 96, 0.28);
+}
+.btn-wx-onetap-register::after {
+  border: none;
+}
+.register-divider {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+.divider-line {
+  flex: 1;
+  height: 1rpx;
+  background: #E5E7EB;
+}
+.divider-text {
+  font-size: 22rpx;
+  color: #9CA3AF;
+  flex-shrink: 0;
+}
+
+.recharge-footnote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  line-height: 1.5;
+}
+.recharge-footnote-line {
+  font-size: 22rpx;
+  color: #8C7A6B;
+}
+
+.referral-card-desc {
+  font-size: 24rpx;
+  color: #78655A;
+  line-height: 1.5;
+  margin-bottom: 20rpx;
+}
+
+/* 定制暖棕双色 SVG 图标统一样式 */
+.svg-ico-xs {
+  width: 26rpx;
+  height: 26rpx;
+  display: block;
+}
+.svg-ico-edit {
+  width: 32rpx;
+  height: 32rpx;
+  margin-right: 8rpx;
+  flex-shrink: 0;
+}
+.svg-ico-sm {
+  width: 36rpx;
+  height: 36rpx;
+  flex-shrink: 0;
+}
+.svg-ico-btn {
+  width: 34rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+}
+.svg-ico-md {
+  width: 42rpx;
+  height: 42rpx;
+  flex-shrink: 0;
+}
+.svg-ico-lg {
+  width: 52rpx;
+  height: 52rpx;
+  display: block;
+}
+.action-icon-wrap {
+  width: 58rpx;
+  height: 58rpx;
+  border-radius: 16rpx;
+  background: #FFF7ED;
+  border: 1rpx solid #FDE6C9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.action-icon-wrap.warn {
+  background: #FEF2F2;
+  border-color: #FECACA;
+}
+.svg-ico-menu {
+  width: 36rpx;
+  height: 36rpx;
+  display: block;
+}
+.modal-title-pack {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+/* 潘小兜 Logo 品牌配色统一适配层 */
+.container {
+  background: #F7F3EC;
+}
+
+.member-hero-card {
+  border-color: #EADAC0;
+}
+
+.member-hero-card.normal {
+  background: linear-gradient(135deg, #FFFDF7 0%, #FFF7E4 100%);
+}
+
+.member-hero-card.vip {
+  background: linear-gradient(135deg, #FCE39A 0%, #F4C85E 100%);
+  border-color: #EAB949;
+}
+
+.user-nickname {
+  color: #422514;
+}
+
+.member-tag.vip-pill {
+  background: #4E2A14;
+  color: #FFE494;
+}
+
+.member-tag.normal-pill {
+  background: #F2E6D2;
+  color: #6E4F37;
+}
+
+.bind-referrer-hint {
+  color: #7A5A3E;
+}
+
+.progress-val {
+  color: #C84E16;
+}
+
+.progress-bar-track {
+  background: #EFE4D0;
+}
+
+.progress-bar-fill {
+  background: linear-gradient(90deg, #F7B917 0%, #C84E16 100%);
+}
+
+.btn-free-upgrade,
+.btn-signin-action {
+  background: #C84E16;
+  color: #FFFFFF;
+}
+
+.btn-signin-action.is-signed {
+  background: #EFE8DC;
+  color: #8C7765;
+}
+
+.asset-heading {
+  color: #422514;
+}
+
+.point-account-card {
+  border-color: #EDE3D2;
+}
+
+.point-account-card.red-theme {
+  background: #FFF6EB;
+  border-color: #F2DEC4;
+}
+
+.action-icon-wrap {
+  background: #FFF6DF;
+  border-color: #F3D998;
+}

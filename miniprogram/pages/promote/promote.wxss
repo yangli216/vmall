@@ -688,3 +688,111 @@
 .slider-block slider {
   margin: 12rpx 0 !important;
 }
+
+/* 推广中心定制 SVG 图标样式 */
+.svg-ico-btn {
+  width: 36rpx;
+  height: 36rpx;
+  flex-shrink: 0;
+}
+.svg-ico-poster {
+  width: 34rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+}
+.btn-open-poster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.svg-ico-md {
+  width: 42rpx;
+  height: 42rpx;
+  flex-shrink: 0;
+}
+.empty-icon-wrap {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 44rpx;
+  background: #FFF7ED;
+  border: 1rpx solid #FDE6C9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 14rpx;
+}
+.svg-ico-empty {
+  width: 48rpx;
+  height: 48rpx;
+  display: block;
+}
+
+.btn-sec-action {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+.svg-ico-shield {
+  width: 36rpx;
+  height: 36rpx;
+  flex-shrink: 0;
+  margin-top: 2rpx;
+}
+
+/* 潘小兜 Logo 品牌配色统一适配层 */
+.container {
+  background: #F7F3EC;
+}
+
+.invite-hero-card {
+  background: linear-gradient(135deg, #FFFDF8 0%, #FFF4D6 100%);
+  border-color: #EED59D;
+}
+
+.invite-card-tag {
+  background: #FDEAB6;
+  color: #5C3418;
+  font-weight: 600;
+}
+
+.hero-title {
+  color: #422514;
+}
+
+.hero-sub {
+  color: #7D624C;
+}
+
+.code-value,
+.reward-amount {
+  color: #C84E16;
+}
+
+.calc-section-card,
+.referral-list-section {
+  border-color: #EDE3D2;
+}
+
+.calc-title-h3 {
+  color: #422514;
+}
+
+.badge-ratio {
+  background: #FFF3D4;
+  color: #9A5B06;
+}
+
+.poster-action {
+  background: #C84E16;
+}
+
+.poster-close {
+  background: #FFFFFF;
+  color: #6B5749;
+}
+
+.empty-icon-wrap {
+  background: #FFF6DF;
+  border-color: #F3D998;
+}

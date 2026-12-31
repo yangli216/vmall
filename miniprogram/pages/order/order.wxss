@@ -712,3 +712,65 @@
 .copy-order-address::after {
   border: none;
 }
+
+/* 订单页品牌 Logo 融合 */
+.order-brand-logo {
+  width: 38rpx;
+  height: 38rpx;
+  flex-shrink: 0;
+}
+
+.goods-placeholder-logo {
+  width: 76rpx;
+  height: 76rpx;
+  opacity: 0.8;
+}
+
+.empty-order-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.empty-order-logo {
+  width: 88rpx;
+  height: 88rpx;
+}
+
+/* 潘小兜 Logo 品牌配色统一适配层（含鸭舌帽牛仔蓝自送标签 & 招牌暖金自提标签） */
+.container {
+  background: #F7F3EC;
+}
+
+.page-title,
+.shop-brand-name,
+.empty-title {
+  color: #422514;
+}
+
+.filter-pill.selected {
+  color: #C84E16;
+  box-shadow: 0 3rpx 10rpx rgba(78, 42, 20, 0.08);
+}
+
+.active-order-card {
+  border-color: #EDE3D2;
+}
+
+.delivery-badge.pickup {
+  background: #FFF5D6;
+  color: #9A5B06;
+  border-color: #F2D27E;
+}
+
+.delivery-badge.dispatch {
+  background: #EEF5FC;
+  color: #3B6CA8;
+  border-color: #C9DEF4;
+}
+
+.btn-go-menu {
+  background: #C84E16;
+  box-shadow: 0 6rpx 18rpx rgba(200, 78, 22, 0.24);
+}

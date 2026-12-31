@@ -14,21 +14,21 @@
   ],
   "window": {
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarBackgroundColor": "#FFFDF9",
     "navigationBarTitleText": "潘小兜老卤",
     "navigationBarTextStyle": "black"
   },
   "tabBar": {
-    "color": "#9CA3AF",
-    "selectedColor": "#D9480F",
-    "backgroundColor": "#FFFFFF",
+    "color": "#9A897A",
+    "selectedColor": "#C84E16",
+    "backgroundColor": "#FFFDF9",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
         "text": "小兜卤味",
-        "iconPath": "images/tab_menu.png",
-        "selectedIconPath": "images/tab_menu_active.png"
+        "iconPath": "images/logo/tab_brand.png",
+        "selectedIconPath": "images/logo/tab_brand_active.png"
       },
       {
         "pagePath": "pages/member/member",

@@ -183,7 +183,8 @@ Page({
   onShareAppMessage: function () {
     return {
       title: '潘小兜老卤 · 预约现做，会员享菜品专属价',
-      path: this.data.isMember && this.data.myReferralCode ? `/pages/index/index?referrer=${encodeURIComponent(this.data.myReferralCode)}` : '/pages/index/index'
+      path: this.data.isMember && this.data.myReferralCode ? `/pages/index/index?referrer=${encodeURIComponent(this.data.myReferralCode)}` : '/pages/index/index',
+      imageUrl: '/images/logo/share-card-500x400.jpg'
     };
   },
 
@@ -191,7 +192,8 @@ Page({
   onShareTimeline: function () {
     return {
       title: '潘小兜老卤 · 预约现做',
-      query: this.data.isMember && this.data.myReferralCode ? `referrer=${encodeURIComponent(this.data.myReferralCode)}` : ''
+      query: this.data.isMember && this.data.myReferralCode ? `referrer=${encodeURIComponent(this.data.myReferralCode)}` : '',
+      imageUrl: '/images/logo/share-timeline-300x300.jpg'
     };
   }
 });

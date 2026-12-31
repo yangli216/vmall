@@ -318,7 +318,7 @@
 
       <view wx:for="{{members}}" wx:key="id" class="admin-member-card">
         <view class="m-card-top">
-          <image class="m-avatar" src="{{item.avatar_url || '/images/tab_member.png'}}" mode="aspectFit"></image>
+          <image class="m-avatar" src="{{item.avatar_url || '/images/logo/logo-avatar-180.png'}}" mode="aspectFill"></image>
           <view class="m-profile-info">
             <view class="m-name-line">
               <text class="m-nickname">{{item.nickname || '临安食客'}}</text>

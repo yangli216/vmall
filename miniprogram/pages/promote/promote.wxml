@@ -7,35 +7,29 @@
     <view class="invite-card-tag">街坊有礼 · 会员专享</view>
     <view class="hero-title">好卤味，和街坊一起享</view>
     <view class="hero-sub">
-      {{isMember ? '有效会员推荐的好友完成订单后，按有效现金货款 ' + commissionRatePercent + '% 获得奖励' : '成为会员即可解锁专属邀请码，好友完成订单立返 ' + commissionRatePercent + '% 推荐红包'}}
+      {{isMember ? '有效会员推荐的好友完成订单后，按有效现金货款 ' + commissionRatePercent + '% 获得奖励' : '成为会员即可解锁推荐返利，好友完成订单立返 ' + commissionRatePercent + '% 推荐红包'}}
     </view>
 
-    <!-- 会员态：邀请码展示与分享 -->
+    <!-- 会员态：一键转发好友与朋友圈（自动携带专属推荐关系，不暴露长内码） -->
     <block wx:if="{{isMember}}">
-      <view wx:if="{{myReferralCode}}" class="invite-code-box">
-        <view class="code-left">
-          <text class="code-label">专属邀请码</text>
-          <text class="code-value">{{myReferralCode}}</text>
-        </view>
-        <button size="mini" class="btn-copy-code btn-press" bindtap="copyCode">复制邀请码</button>
-      </view>
-
       <view class="share-actions-row">
         <button class="btn-share-channel btn-share-wx btn-press" open-type="share">
-          <text class="btn-icon">💬</text>
+          <image class="svg-ico-btn" src="/images/icons/wechat.svg" mode="aspectFit" />
           <text>发给微信好友</text>
         </button>
         <button class="btn-share-channel btn-share-pyq btn-press" bindtap="showTimelineGuide">
-          <text class="btn-icon">⭕️</text>
+          <image class="svg-ico-btn" src="/images/icons/moments.svg" mode="aspectFit" />
           <text>分享到朋友圈</text>
         </button>
       </view>
       <view class="share-secondary-row">
         <button size="mini" class="btn-sec-action btn-press" bindtap="generatePoster" disabled="{{posterGenerating}}" loading="{{posterGenerating}}">
-          🖼️ 生成邀请海报
+          <image class="svg-ico-poster" src="/images/icons/poster.svg" mode="aspectFit" />
+          <text>生成邀请海报</text>
         </button>
         <button size="mini" class="btn-sec-action btn-press" bindtap="showPosterTip">
-          📋 奖励规则
+          <image class="svg-ico-poster" src="/images/icons/rules.svg" mode="aspectFit" />
+          <text>奖励规则</text>
         </button>
       </view>
     </block>
@@ -59,7 +53,7 @@
   <view class="poster-backdrop" wx:if="{{showTimelineGuide}}">
     <view class="timeline-guide-dialog">
       <view class="timeline-guide-header">
-        <text class="timeline-guide-icon">✨</text>
+        <image class="svg-ico-md" src="/images/icons/sparkle.svg" mode="aspectFit" />
         <text class="timeline-guide-title">分享到微信朋友圈</text>
       </view>
       <view class="timeline-guide-body">
@@ -72,7 +66,7 @@
           <text class="step-text">在弹出菜单中轻触 <text class="highlight-action">「分享到朋友圈」</text> 即可发布</text>
         </view>
       </view>
-      <view class="timeline-guide-tip">好友从朋友圈点开即可带上您的专属推荐信息！</view>
+      <view class="timeline-guide-tip">好友从朋友圈点开即自动关联推荐关系</view>
       <view class="timeline-guide-actions">
         <button class="btn-guide-poster btn-press" bindtap="timelineGuideToPoster">直接生成海报发朋友圈</button>
         <button class="btn-guide-cancel btn-press" bindtap="closeTimelineGuide">我知道了</button>
@@ -86,7 +80,10 @@
       <view wx:if="{{posterGenerating}}" class="poster-note">正在生成小程序码和海报…</view>
       <view wx:if="{{posterError}}" class="poster-note">{{posterError}}</view>
       <image wx:if="{{posterPath}}" class="poster-preview" src="{{posterPath}}" mode="widthFix" bindtap="previewPoster" />
-      <view class="poster-note" wx:if="{{posterPath}}">点击图片可放大预览，长按识别小程序码。好友仅在首次下单前可绑定推荐人。</view>
+      <view class="poster-note" wx:if="{{posterPath}}">
+        <view>点击图片可放大预览，长按识别小程序码</view>
+        <view>好友需在首次下单前完成推荐人绑定</view>
+      </view>
       <button class="poster-action" wx:if="{{posterPath}}" bindtap="savePoster" loading="{{posterSaving}}" disabled="{{posterSaving}}">保存到相册</button>
       <button class="poster-action" wx:if="{{posterError}}" bindtap="generatePoster">重新生成</button>
       <button class="poster-action poster-close" bindtap="closePoster" disabled="{{posterSaving}}">关闭</button>
@@ -149,8 +146,8 @@
         <text class="f-result">¥{{simActualCash}} × {{commissionRatePercent}}% = <text class="final-earn">+¥{{simEarnCommission}}</text></text>
       </view>
       <view class="anti-fraud-alert">
-        <text class="alert-icon">🛡️</text>
-        <text class="alert-text">仅按扣除各类优惠和配送费后的有效现金货款奖励；示例未含配送费与普通积分，实际以订单流水为准，订单完成后到账。</text>
+        <image class="svg-ico-shield" src="/images/icons/shield.svg" mode="aspectFit" />
+        <text class="alert-text">仅按扣除优惠与配送费后的有效现金货款计算奖励，实际以订单流水为准，完成后自动到账。</text>
       </view>
     </view>
   </view>
@@ -181,13 +178,13 @@
     <view wx:if="{{error}}" class="empty-list-box" bindtap="retryReferrals">{{error}} · 点击重试</view>
     <view wx:if="{{loading && !referrals.length}}" class="empty-list-box">正在加载好友…</view>
     <view wx:if="{{referrals.length === 0 && !loading && !error}}" class="empty-list-box">
-      <view class="empty-icon">👥</view>
+      <view class="empty-icon-wrap"><image class="svg-ico-empty" src="/images/icons/users.svg" mode="aspectFit" /></view>
       <view class="empty-text">暂无邀请好友，快去分享专属邀请码吧！</view>
     </view>
 
     <view wx:if="{{referrals.length}}" class="referrals-feed">
       <view wx:for="{{referrals}}" wx:key="id" class="referral-row-item">
-        <image class="ref-avatar" src="{{item.avatar_url || '/images/tab_member.png'}}" mode="aspectFit"></image>
+        <image class="ref-avatar" src="{{item.avatar_url || '/images/logo/logo-avatar-180.png'}}" mode="aspectFill"></image>
         <view class="ref-info">
           <view class="ref-name-row">
             <text class="ref-nickname">{{item.nickname}}</text>

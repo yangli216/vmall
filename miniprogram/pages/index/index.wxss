@@ -834,7 +834,7 @@
   flex-shrink: 0;
   background: #FFFFFF;
   border-top: 1rpx solid #EAE5DF;
-  padding: 18rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
+  padding: 18rpx 32rpx 20rpx;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1847,4 +1847,283 @@
   font-size: 22rpx;
   color: #C2410C;
   font-weight: 600;
+}
+
+/* 抵扣项不可用灰态与规则说明副行 */
+.deduct-compact-row.is-disabled {
+  opacity: 0.82;
+}
+.deduct-compact-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  flex: 1;
+  min-width: 0;
+  padding-right: 12rpx;
+}
+.deduct-rule-desc {
+  font-size: 21rpx;
+  color: #8C7A6B;
+  line-height: 1.4;
+  padding-left: 42rpx;
+}
+.deduct-unavail-tag {
+  font-size: 20rpx;
+  color: #9CA3AF;
+  background: #F3F4F6;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  flex-shrink: 0;
+}
+
+/* 首页与结算弹窗定制 SVG 图标尺寸 */
+.svg-ico-loc {
+  width: 34rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+}
+.svg-ico-vip {
+  width: 42rpx;
+  height: 42rpx;
+  display: block;
+}
+.vip-chip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5rpx;
+}
+.svg-ico-chip {
+  width: 26rpx;
+  height: 26rpx;
+  flex-shrink: 0;
+}
+.svg-ico-tab {
+  width: 34rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+}
+.svg-ico-head {
+  width: 34rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+}
+.svg-ico-deduct {
+  width: 34rpx;
+  height: 34rpx;
+  flex-shrink: 0;
+}
+.empty-hint-row {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+/* 品牌 Logo 视觉融合 */
+.shop-brand-pack {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-brand-logo {
+  width: 84rpx;
+  height: 84rpx;
+  flex-shrink: 0;
+  border-radius: 18rpx;
+  background: #FFF8EF;
+  padding: 4rpx;
+  box-sizing: border-box;
+  border: 1rpx solid #EFE4D4;
+}
+
+.shop-brand-pack .shop-title {
+  font-size: 32rpx;
+}
+
+.placeholder-logo {
+  width: 88rpx;
+  height: 88rpx;
+  opacity: 0.78;
+}
+
+.license-brand-logo {
+  width: 72rpx;
+  height: 72rpx;
+  display: block;
+  margin: 0 auto 10rpx;
+}
+
+/* 潘小兜 Logo 品牌配色统一适配层（招牌金黄 + 浓酱深棕 + 焦糖暖橙 + 奶油纸白） */
+.container {
+  background: #F7F3EC;
+}
+
+.header-unified-card {
+  background: #FFFFFF;
+  border-color: #EDE3D2;
+}
+
+.shop-brand-logo {
+  background: #FFF7DF;
+  border-color: #F3D58D;
+}
+
+.shop-title {
+  color: #422514;
+}
+
+.shop-sub {
+  color: #8A6F5A;
+}
+
+.segmented-control {
+  background: #F4EEE2;
+}
+
+.segment-btn {
+  color: #7D6452;
+}
+
+.segment-btn.active {
+  background: #FFFFFF;
+  color: #C84E16;
+  box-shadow: 0 2rpx 8rpx rgba(78, 42, 20, 0.1);
+}
+
+.header-schedule-box {
+  background: #FFF9EB;
+  border-color: #F3E1B8;
+}
+
+.pulse-orange-dot {
+  background: #C84E16;
+}
+
+.schedule-link {
+  color: #B85814;
+}
+
+.address-edit-btn {
+  color: #4E2A14;
+  background: #FFF5D6;
+  border-color: #F2D27E;
+}
+
+/* 香槟招牌金会员通栏（呼应 Logo 主色亮黄 + 深棕描边） */
+.champagne-vip-bar {
+  background: linear-gradient(135deg, #FFF3CC 0%, #FFE49E 100%);
+  border: 1rpx solid #F2C96B;
+}
+
+.vip-star-gold {
+  background: #4E2A14;
+}
+
+.vip-title {
+  color: #422514;
+}
+
+.vip-desc {
+  color: #7A542A;
+}
+
+.vip-enter-pill {
+  background: #4E2A14;
+  color: #FFE596;
+  border: 0;
+}
+
+/* 品类胶囊导航（浓酱深棕选中态，配纯白图标高对比） */
+.cat-capsule {
+  background: #FFFFFF;
+  border: 1rpx solid #ECE2D2;
+  color: #5C4332;
+}
+
+.cat-capsule.active {
+  background: #4E2A14;
+  border-color: #4E2A14;
+  color: #FFF9EB;
+}
+
+/* 商品列表与加购交互（招牌金黄加购点睛 + 焦糖橙价格） */
+.dish-item-card {
+  border-color: #EDE4D5;
+}
+
+.dish-name-h3 {
+  color: #422514;
+}
+
+.dish-intro-p {
+  color: #826A58;
+}
+
+.tag-vip-disc {
+  background: #FFF3DE;
+  color: #B54D14;
+}
+
+.price-symbol,
+.dish-price-text {
+  color: #C84E16;
+}
+
+.btn-circle-add,
+.btn-stepper.plus {
+  background: #F7B917;
+  color: #422514;
+  font-weight: 800;
+  box-shadow: 0 4rpx 12rpx rgba(247, 185, 23, 0.3);
+}
+
+.btn-stepper.minus {
+  border-color: #E5D6BE;
+  color: #5C3A21;
+  background: #FFFDF8;
+}
+
+.stepper-count {
+  color: #422514;
+}
+
+/* 悬浮购物车 Dock（焦糖暖橙确认 + 招牌金黄角标） */
+.airy-cart-dock {
+  background: rgba(255, 253, 249, 0.96);
+  border-color: #EAE0CF;
+  box-shadow: 0 10rpx 28rpx rgba(78, 42, 20, 0.12);
+}
+
+.dock-badge-dot {
+  background: #F7B917;
+  color: #422514;
+  font-weight: 800;
+}
+
+.cart-total-num {
+  color: #C84E16;
+}
+
+.btn-dock-confirm {
+  background: #C84E16;
+  color: #FFFFFF;
+}
+
+/* 结算抽屉配色呼应 */
+.delivery-tab-btn.active {
+  background: #FFF9EB;
+  border-color: #F2C96B;
+  color: #422514;
+}
+
+.footer-price-num {
+  color: #C84E16;
+}
+
+.official-license-footer {
+  background: #FFFDF9;
+  border-color: #E8DBC8;
+  color: #8C7563;
 }
