@@ -9,7 +9,7 @@ const name='pandou_local_verify_'+Date.now();
 for(const key of Object.keys(process.env))if(key.startsWith('MYSQL_') || key.startsWith('WECHATPAY_'))delete process.env[key];
 Object.assign(process.env,{NODE_ENV:'development',PAYMENT_MODE:'mock',ALLOW_DEV_AUTH:'true',SERVICE_MODE:'app',BIND_HOST:'127.0.0.1',
  MYSQL_HOST:'127.0.0.1',MYSQL_PORT:'33317',MYSQL_DATABASE:name,MYSQL_USER:'root',MYSQL_PASSWORD:local.rootPassword,
- ADMIN_OPENIDS:'local-admin',WECHAT_APP_ID:'wxacd102ff6eab464a'});
+ ADMIN_OPENIDS:'local-admin',WECHAT_APP_ID:'wx2a1980f2a5e8e42c'});
 test('local simulation preserves full order accounting and is isolated from real payment',async t=>{
  const admin=await mysql.createConnection({host:'127.0.0.1',port:33317,user:'root',password:local.rootPassword,dateStrings:true});
  let pool,server;
