@@ -1,5 +1,5 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const sharp=require('sharp');
-const {normalizeImage,imageBytes,imageConfig,ProductImageStorage}=require('../dist/services/product-images');
+const {normalizeImage,normalizeAvatarImage,imageBytes,imageConfig,ProductImageStorage}=require('../dist/services/product-images');
 test('real photo decoding rotates, bounds dimensions and strips EXIF before producing JPEG',async()=>{
  const original=await sharp({create:{width:2000,height:1000,channels:3,background:'#784420'}}).jpeg().withMetadata({orientation:6}).toBuffer();
  assert.ok((await sharp(original).metadata()).exif);
@@ -41,4 +41,18 @@ test('missing cloud proof, expired credentials, metadata failures and failed wri
  }
  assert.throws(()=>imageConfig({PRODUCT_IMAGE_UPLOAD_ENABLED:'true'}));
  assert.deepEqual(imageConfig({PRODUCT_IMAGE_UPLOAD_ENABLED:'true',WECHAT_OPENAPI_ENABLED:'true',PRODUCT_IMAGE_ENV_ID:'prod-test',PRODUCT_IMAGE_BUCKET:'test-bucket-12345',PRODUCT_IMAGE_REGION:'ap-shanghai'}),config);
+});
+test('avatar normalization outputs 256x256 JPEG and storage accepts avatars/ prefix only with 64-hex jpg',async()=>{
+ const rect=await sharp({create:{width:600,height:300,channels:4,background:'#f7b917'}}).png().toBuffer();
+ const normalized=await normalizeAvatarImage(rect),meta=await sharp(normalized.bytes).metadata();
+ assert.equal(meta.format,'jpeg');assert.equal(meta.width,256);assert.equal(meta.height,256);assert.equal(meta.channels,3);
+ assert.ok(normalized.bytes.length<=128*1024);
+ const config={environment:'prod-test',bucket:'test-bucket-12345',region:'ap-shanghai'};
+ const auth={TmpSecretId:'TEMP_ID',TmpSecretKey:'TEMP_SECRET',Token:'TEMP_TOKEN',ExpiredTime:Math.floor(Date.now()/1000)+3600};
+ const sidecar=body=>new Response(JSON.stringify(body),{headers:{'x-openapi-seqid':'test'}});
+ let callCount=0;
+ const storage=new ProductImageStorage(async()=>{callCount++;return callCount===1?sidecar(auth):callCount===2?sidecar({errcode:0,respdata:{x_cos_meta_field_strs:['meta']}}):new Response('',{headers:{etag:'"ok"'}});});
+ const key='avatars/'+'b'.repeat(64)+'.jpg';
+ assert.equal(await storage.put(key,normalized.bytes,config),'cloud://prod-test.test-bucket-12345/'+key);
+ await assert.rejects(()=>storage.put('avatars/not-hex.jpg',normalized.bytes,config));
 });

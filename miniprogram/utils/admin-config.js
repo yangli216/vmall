@@ -1,5 +1,5 @@
 const app=getApp();
-const keys=['MEMBER_ENTRY_MODE','MEMBER_ENTRY_THRESHOLD','REGISTER_BONUS_POINTS','SIGNIN_REWARD_POINTS','LOTTERY_ENABLED','DELIVERY_BASE_FEE','DELIVERY_FREE_THRESHOLD','DELIVERY_PERSON_PHONE','DELIVERY_PERSON_NAME','WORKSHOP_ADDRESS','WORKSHOP_LAT','WORKSHOP_LNG','DELIVERY_MAX_KM','WORKSHOP_ANNOUNCEMENT','DELIVERY_AREAS','BATCH_SCHEDULE_TIME','BATCH_CUTOFF_TIME','BOOKING_DAYS','SHOP_OPEN','BATCH_MAX_ORDERS','ORDER_EXPIRE_MINUTES'];
+const keys=['MEMBER_ENTRY_MODE','MEMBER_ENTRY_THRESHOLD','REGISTER_BONUS_POINTS','SIGNIN_REWARD_POINTS','LOTTERY_ENABLED','RECHARGE_ENABLED','DELIVERY_BASE_FEE','DELIVERY_FREE_THRESHOLD','DELIVERY_PERSON_PHONE','DELIVERY_PERSON_NAME','WORKSHOP_ADDRESS','WORKSHOP_LAT','WORKSHOP_LNG','DELIVERY_MAX_KM','WORKSHOP_ANNOUNCEMENT','DELIVERY_AREAS','BATCH_SCHEDULE_TIME','BATCH_CUTOFF_TIME','BOOKING_DAYS','SHOP_OPEN','BATCH_MAX_ORDERS','ORDER_EXPIRE_MINUTES'];
 
 function computePrizeProbs(prizes){
   const list=Array.isArray(prizes)?prizes:[];
@@ -63,6 +63,7 @@ const methods={
   onConfigInput(e){const field=e.currentTarget.dataset.field;if(keys.includes(field))this.editConfigFields({['config.'+field]:e.detail.value});},
   onShopOpen(e){this.editConfigFields({'config.SHOP_OPEN':e.detail.value?'1':'0'});},
   onLotteryEnabled(e){this.editConfigFields({'config.LOTTERY_ENABLED':e.detail.value?'1':'0'});},
+  onRechargeEnabled(e){this.editConfigFields({'config.RECHARGE_ENABLED':e.detail.value?'1':'0'});},
   changeUpgradeType(e){if(['FREE','CONSUME','MANUAL'].includes(e.currentTarget.dataset.type))this.editConfigFields({'config.MEMBER_ENTRY_MODE':e.currentTarget.dataset.type});},
   updateThresholdSlider(e){this.editConfigFields({'config.MEMBER_ENTRY_THRESHOLD':e.detail.value});},
   updateRedRatioSlider(e){this.editConfigFields({redDeductPercent:e.detail.value});},

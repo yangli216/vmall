@@ -1,6 +1,7 @@
 <!-- miniprogram/pages/promote/promote.wxml -->
 <view class="container">
  <dev-banner />
+ <privacy-popup />
 
   <!-- 1. 邀请码尊享卡片（新客态一体化展示入会入口，消除重复卡片） -->
   <view class="invite-hero-card">

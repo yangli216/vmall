@@ -3,7 +3,7 @@ import { query, withTransaction } from '../db';
 import { PoolConnection } from 'mysql2/promise';
 import { getConfigs, validateConfigs, publicConfigs, configRevision } from '../services/config';
 import { requireValue, positiveId, text } from '../domain/errors';
-import { bindReferral, exitMember } from './user';
+import { bindReferral, exitMember, sanitizeAvatarUrl } from './user';
 import { changeBalance } from '../services/ledger';
 import { fen } from '../domain/pricing';
 import { beforeId, pageRows } from '../domain/pagination';
@@ -83,6 +83,7 @@ export async function getMemberList(ctx: Context) {
 
   const formatted = page.list.map((item: any) => ({
     ...item,
+    avatar_url: sanitizeAvatarUrl(item.avatar_url),
     red_packet_points: Number(item.red_packet_points || 0).toFixed(2),
     total_consume_amount: Number(item.total_consume_amount || 0).toFixed(2),
     create_time_formatted: item.create_time ? String(item.create_time).slice(0, 10) : '近期'
@@ -209,7 +210,7 @@ export async function getMyReferrals(ctx: Context) {
   const formattedList = page.list.map((r: any) => ({
     id: r.id,
     nickname: r.nickname || `临安食客_${r.id}`,
-    avatar_url: r.avatar_url || '',
+    avatar_url: sanitizeAvatarUrl(r.avatar_url),
     is_member: r.is_member,
     bind_time: r.create_time ? String(r.create_time).slice(0, 10) : '近期',
     commission_earned: Number(r.contributed_points).toFixed(2),

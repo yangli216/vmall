@@ -69,6 +69,7 @@ export function createApp() {
     await query('SELECT wallet_deduct,used_wallet_amount FROM t_order LIMIT 0');
     await query('SELECT draw_month FROM t_monthly_lottery LIMIT 0');
     await query('SELECT recharge_sn FROM t_recharge_order LIMIT 0');
+    await query('SELECT shipping_sync_state FROM t_order LIMIT 0');
     if(simulated)await query('SELECT out_trade_no,trade_state FROM t_dev_payment LIMIT 0');
     ctx.body={status:'UP',...(simulated?{payment_mode:'mock',local_development:true}:{})};
   });
@@ -85,6 +86,7 @@ export function createApp() {
   router.post('/user/privacy/cancel',userRequired,privacy.cancelRequest);
   router.post('/user/clear-profile',userRequired,privacy.clearProfile);
   router.post('/user/update-profile',userRequired,user.updateProfile);
+  router.post('/user/avatar',userRequired,user.uploadAvatar);
   router.post('/user/bind-referrer',userRequired,user.bindReferrer);
   router.post('/user/exit-member',userRequired,user.exitMembership);
   router.post('/user/activate-free',userRequired,user.activateFreeMembership);

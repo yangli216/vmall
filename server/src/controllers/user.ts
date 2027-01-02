@@ -6,8 +6,15 @@ import { changeBalance, creditReward } from '../services/ledger';
 import { fen } from '../domain/pricing';
 import { chinaDate } from '../domain/batches';
 import { resolveWechatPhoneNumber } from '../services/wechat-code';
+import { uploadUserAvatar } from '../services/product-images';
 
 const DUPLICATE_PHONE_MSG = '该手机号已被其他账号绑定，请更换手机号或联系掌柜';
+
+export function sanitizeAvatarUrl(url: unknown): string {
+  if (typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  return /^(https:\/\/|cloud:\/\/)/.test(trimmed) ? trimmed : '';
+}
 
 async function assertPhoneAvailable(conn: any, phone: string, userId: number) {
   if (!phone) return;
@@ -30,7 +37,9 @@ export async function getOrCreateCurrentUser(ctx: Context) {
     FROM t_user u LEFT JOIN t_user r ON r.id = u.referrer_id WHERE u.id = ?`, [ctx.state.user.id]);
   const user = rows[0];
   const { openid, member_source, forfeited_red_rewards, bound_phone, ...safe } = user;
-  ctx.body = { code: 0, msg: 'ok', data: { ...safe, is_admin: ctx.state.user.is_admin,
+  ctx.body = { code: 0, msg: 'ok', data: { ...safe,
+    avatar_url: sanitizeAvatarUrl(user.avatar_url),
+    is_admin: ctx.state.user.is_admin,
     red_packet_points: Number(user.red_packet_points).toFixed(2),
     wallet_balance: Number(user.wallet_balance || 0).toFixed(2),
     total_consumption: Number(user.total_consume_amount).toFixed(2) } };
@@ -41,7 +50,7 @@ export async function updateProfile(ctx: Context) {
   if (body.nickname !== undefined) { fields.push('nickname = ?'); params.push(text(body.nickname, '昵称', 50)); }
   if (body.avatar_url !== undefined) {
     const value = text(body.avatar_url, '头像地址', 500, false);
-    requireValue(!value || /^(https?:\/\/|cloud:\/\/|wxfile:\/\/|http:\/\/tmp\/)/.test(value), '头像须为有效图片地址');
+    requireValue(!value || /^(https:\/\/|cloud:\/\/)/.test(value), '头像须为有效的云端图片地址');
     fields.push('avatar_url = ?'); params.push(value);
   }
   if (body.phone !== undefined) {
@@ -148,7 +157,7 @@ export async function activateFreeMembership(ctx: Context) {
     }
     if (body.avatar_url !== undefined) {
       const avatar = text(body.avatar_url, '头像地址', 500, false);
-      requireValue(!avatar || /^(https?:\/\/|cloud:\/\/|wxfile:\/\/|http:\/\/tmp\/)/.test(avatar), '头像须为有效图片地址');
+      requireValue(!avatar || /^(https:\/\/|cloud:\/\/)/.test(avatar), '头像须为有效的云端图片地址');
       updates.push('avatar_url = ?');
       params.push(avatar);
     }
@@ -172,6 +181,10 @@ export async function activateFreeMembership(ctx: Context) {
     msg: result.bonus_points > 0 ? `注册成功，已开通会员并赠送 ${result.bonus_points} 积分` : '会员已开通',
     data: result
   };
+}
+export async function uploadAvatar(ctx: Context) {
+  const result = await uploadUserAvatar(ctx.state.user.id, (ctx.request.body as any)?.base64);
+  ctx.body = { code: 0, msg: '头像已上传', data: result };
 }
 export async function accountFlows(ctx: Context) {
   const before = Number(ctx.query.before_id || 0);

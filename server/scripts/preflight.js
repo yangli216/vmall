@@ -11,6 +11,10 @@ function checkConfiguration(env, nodeVersion = process.versions.node) {
   check('ALLOW_DEV_AUTH=false', env.ALLOW_DEV_AUTH === 'false');
   check('SERVICE_MODE', !env.SERVICE_MODE || ['app','callbacks'].includes(env.SERVICE_MODE));
   check('WECHAT_OPENAPI_ENABLED flag', !env.WECHAT_OPENAPI_ENABLED || ['true','false'].includes(env.WECHAT_OPENAPI_ENABLED));
+  check('WECHAT_SHIPPING_SYNC_ENABLED flag', !env.WECHAT_SHIPPING_SYNC_ENABLED || ['true','false'].includes(env.WECHAT_SHIPPING_SYNC_ENABLED));
+  if (env.WECHAT_SHIPPING_SYNC_ENABLED === 'true') {
+    check('wechat shipping sync sidecar enabled', env.WECHAT_OPENAPI_ENABLED === 'true');
+  }
   check('PRODUCT_IMAGE_UPLOAD_ENABLED flag', !env.PRODUCT_IMAGE_UPLOAD_ENABLED || ['true','false'].includes(env.PRODUCT_IMAGE_UPLOAD_ENABLED));
   if(env.PRODUCT_IMAGE_UPLOAD_ENABLED==='true') {
     check('product image sidecar enabled',env.WECHAT_OPENAPI_ENABLED==='true');
@@ -94,7 +98,7 @@ async function main() {
           'SELECT completed_by,completion_source,completion_note FROM t_order LIMIT 0',
           'SELECT revision FROM t_admin_activity LIMIT 0',
           'SELECT id FROM t_account_flow LIMIT 0', 'SELECT operator_id FROM t_admin_mutation LIMIT 0',
-          'SELECT id FROM t_support_ticket LIMIT 0', 'SELECT file_id,state FROM t_product_image LIMIT 0', 'SELECT active_user_id,status FROM t_privacy_request LIMIT 0', 'SELECT payer_paid_amount,payer_refund_amount FROM t_order LIMIT 0', 'SELECT available_qty FROM t_batch_stock LIMIT 0']) await conn.execute(sql);
+          'SELECT id FROM t_support_ticket LIMIT 0', 'SELECT file_id,state FROM t_product_image LIMIT 0', 'SELECT active_user_id,status FROM t_privacy_request LIMIT 0', 'SELECT payer_paid_amount,payer_refund_amount FROM t_order LIMIT 0', 'SELECT available_qty FROM t_batch_stock LIMIT 0', 'SELECT shipping_sync_state FROM t_order LIMIT 0']) await conn.execute(sql);
         checks.push({name: 'core schema readable', ok: true});
         const [cursor]=await conn.execute('SELECT revision FROM t_activity_cursor WHERE id=1');
         checks.push({name:'activity cursor initialized',ok:cursor.length===1});

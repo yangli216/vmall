@@ -20,7 +20,7 @@ test('deployment preflight validates production keys and paths without disclosin
   assert.ok(checks.every(v => v.ok));
   const output = JSON.stringify(checks);
   for (const value of [config.MYSQL_PASSWORD, privateKey, publicKey, config.WECHATPAY_API_V3_KEY, config.ADMIN_OPENIDS]) assert.equal(output.includes(value), false);
-  for (const change of [{SERVICE_MODE:'invalid-role'}, {ALLOW_DEV_AUTH:'true'}, {WECHAT_OPENAPI_ENABLED:'yes'}, {NODE_ENV:'development'}, {MYSQL_PASSWORD:''}, {ADMIN_OPENIDS:''},
+  for (const change of [{SERVICE_MODE:'invalid-role'}, {ALLOW_DEV_AUTH:'true'}, {WECHAT_OPENAPI_ENABLED:'yes'}, {WECHAT_SHIPPING_SYNC_ENABLED:'yes'}, {WECHAT_SHIPPING_SYNC_ENABLED:'true', WECHAT_OPENAPI_ENABLED:'false'}, {NODE_ENV:'development'}, {MYSQL_PASSWORD:''}, {ADMIN_OPENIDS:''},
     {WECHATPAY_PRIVATE_KEY:'malformed'}, {WECHATPAY_PRIVATE_KEY:publicKey}, {WECHATPAY_API_V3_KEY:'短'.repeat(32)},
     {WECHATPAY_PUBLIC_KEY_PATH:'/absent/key.pem', WECHATPAY_PUBLIC_KEY:''}, {WECHATPAY_PREVIOUS_KEY_ID:config.WECHATPAY_PUBLIC_KEY_ID},
     {WECHATPAY_NOTIFY_URL:'https://callback.example.com/wrong-path'},

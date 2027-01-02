@@ -51,6 +51,7 @@ export async function createRechargeOrder(userId: number, body: any) {
     requireValue(Number(unpaid[0]?.cnt || 0) < 5, '您有多笔未完成的充值订单，请先完成支付或稍后再试', 409);
 
     const config = await getConfigs(conn);
+    requireValue(config.RECHARGE_ENABLED === '1', '会员储值功能暂未开放', 403);
     const tiers = parseRechargeTiers(config.RECHARGE_TIERS);
     const tier = tiers.find(t => t.id === tierId);
     requireValue(tier, '所选充值档位已下线，请刷新后重试', 409);

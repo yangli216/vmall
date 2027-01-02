@@ -1,0 +1,19 @@
+<view class="privacy-mask" wx:if="{{show}}" catchtouchmove="preventTouchMove">
+  <view class="privacy-dialog">
+    <view class="privacy-title">用户隐私保护提示</view>
+    <view class="privacy-desc">
+      为了正常使用定位、收货地址、头像昵称、手机号授权或相册保存等服务，请先阅读并同意
+      <text class="privacy-link" bindtap="openContract">《潘小兜老卤小程序隐私保护指引》</text>
+      。我们将严格保护您的个人信息安全，不会向无关第三方泄露。
+    </view>
+    <view class="privacy-actions">
+      <button class="privacy-btn reject" bindtap="handleDisagree">暂不同意</button>
+      <button
+        id="agree-btn"
+        class="privacy-btn agree"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="handleAgree"
+      >同意并继续</button>
+    </view>
+  </view>
+</view>

@@ -8,8 +8,10 @@ Page({
     userInfo: { nickname: '食客', normal_points: 0, red_packet_points: '0.00', wallet_balance: '0.00' },
     isMember: false,
     progressPercent: 0,
-    config: { MEMBER_ENTRY_MODE: 'FREE', MEMBER_ENTRY_THRESHOLD: '68.00', COMMISSION_RATE: '0.03', REGISTER_BONUS_POINTS: '20' },
+    config: { MEMBER_ENTRY_MODE: 'FREE', MEMBER_ENTRY_THRESHOLD: '68.00', COMMISSION_RATE: '0.03', REGISTER_BONUS_POINTS: '20', RECHARGE_ENABLED: '0' },
     commissionRatePercent: 3,
+    rechargeEnabled: false,
+    hasWalletBalance: false,
     error: '',
     localDevelopment: false,
     switchingTestAccount: false,
@@ -120,6 +122,8 @@ Page({
         isMember: u.is_member === 1,
         config: c,
         commissionRatePercent: Math.round(Number(c.COMMISSION_RATE || 0) * 100),
+        rechargeEnabled: c.RECHARGE_ENABLED === '1',
+        hasWalletBalance: Number(u.wallet_balance || 0) > 0,
         progressPercent: threshold > 0 ? Math.min(100, Math.floor(total / threshold * 100)) : 100,
         signInInfo: signRes || this.data.signInInfo,
         lotteryInfo: nextLottery,
@@ -264,11 +268,47 @@ Page({
     }
   },
 
+  onAvatarImageError() {
+    this.setData({ 'userInfo.avatar_url': '' });
+  },
+
+  async uploadAvatarIfNeeded(localPath) {
+    if (!localPath) return { url: '', skipped: false };
+    if (/^(https:\/\/|cloud:\/\/)/.test(localPath)) return { url: localPath, skipped: false };
+    try {
+      if (typeof wx.compressImage !== 'function' || typeof wx.getFileSystemManager !== 'function') {
+        return { url: '', skipped: true };
+      }
+      const fs = wx.getFileSystemManager();
+      let pickedPath = '';
+      for (const quality of [75, 55]) {
+        const compressed = await new Promise((resolve, reject) => wx.compressImage({
+          src: localPath, quality, compressedWidth: 256, compressedHeight: 256, success: resolve, fail: reject
+        }));
+        const stat = await new Promise((resolve, reject) => fs.stat({ path: compressed.tempFilePath, success: resolve, fail: reject }));
+        if (stat.stats && Number.isSafeInteger(stat.stats.size) && stat.stats.size > 0 && stat.stats.size <= 64 * 1024) {
+          pickedPath = compressed.tempFilePath;
+          break;
+        }
+      }
+      if (!pickedPath) return { url: '', skipped: true };
+      const file = await new Promise((resolve, reject) => fs.readFile({ filePath: pickedPath, encoding: 'base64', success: resolve, fail: reject }));
+      if (!file || typeof file.data !== 'string' || !file.data.length) return { url: '', skipped: true };
+      const res = await app.api('/api/user/avatar', 'POST', { base64: file.data });
+      if (res && typeof res.file_id === 'string' && /^(https:\/\/|cloud:\/\/)/.test(res.file_id)) {
+        return { url: res.file_id, skipped: false };
+      }
+      return { url: '', skipped: true };
+    } catch (err) {
+      return { url: '', skipped: true };
+    }
+  },
+
   // 提交个人资料并注册/激活会员
   async submitProfileAndRegister() {
     if (this.data.profileSubmitting) return;
     const nickname = this.data.editNickname || '临安街坊';
-    const avatarUrl = this.data.editAvatarUrl || '';
+    const rawAvatarUrl = this.data.editAvatarUrl || '';
     const phone = (this.data.editPhone || '').trim();
     const registeringMember = !this.data.isMember && this.data.config.MEMBER_ENTRY_MODE === 'FREE';
 
@@ -281,7 +321,9 @@ Page({
 
     this.setData({ profileSubmitting: true });
     try {
-      let toastTitle = '保存成功';
+      const avatarResult = await this.uploadAvatarIfNeeded(rawAvatarUrl);
+      const avatarUrl = avatarResult.url;
+      let toastTitle = avatarResult.skipped ? '资料已保存（暂用默认头像）' : '保存成功';
       if (registeringMember) {
         const regPayload = { phone };
         if (this.data.editNickname) regPayload.nickname = this.data.editNickname;
@@ -299,7 +341,7 @@ Page({
         await app.api('/api/user/update-profile', 'POST', payload);
       }
 
-      wx.showToast({ title: toastTitle, icon: 'success' });
+      wx.showToast({ title: toastTitle, icon: avatarResult.skipped ? 'none' : 'success' });
       this.setData({ showProfileModal: false });
       await this.loadData();
     } catch (err) {
@@ -424,6 +466,10 @@ Page({
 
   // ---------------- 固定档位充值 ----------------
   async openRechargeModal() {
+    if (!this.data.config || this.data.config.RECHARGE_ENABLED !== '1') {
+      wx.showToast({ title: '会员储值功能暂未开放', icon: 'none' });
+      return;
+    }
     if (!this.requireMemberForActivity('储值充值送积分')) return;
     this.setData({ showRechargeModal: true });
     try {

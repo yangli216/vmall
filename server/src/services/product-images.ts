@@ -26,6 +26,21 @@ export async function normalizeImage(bytes:Buffer) {
     throw new BusinessError('图片无法读取或像素过大，请重新选择JPG、PNG或WebP图片');
   }
 }
+export async function normalizeAvatarImage(bytes:Buffer) {
+  requireValue(bytes.length>0 && bytes.length<=MAX_IMAGE_BYTES,'头像图片须小于2MB');
+  try {
+    const source=sharp(bytes,{limitInputPixels:16000000,failOn:'warning',animated:false});
+    const meta=await source.metadata();
+    requireValue(['jpeg','png','webp'].includes(meta.format || '') && (meta.pages || 1)===1,'仅支持单张JPG、PNG或WebP头像');
+    const {data,info}=await source.rotate().resize({width:256,height:256,fit:'cover'})
+      .flatten({background:'#ffffff'}).jpeg({quality:82,mozjpeg:true}).toBuffer({resolveWithObject:true});
+    requireValue(data.length<=128*1024,'头像图片过大，请裁剪后重试');
+    return {bytes:data,width:info.width,height:info.height};
+  } catch(error) {
+    if(error instanceof BusinessError)throw error;
+    throw new BusinessError('头像无法读取或像素过大，请重新选择图片');
+  }
+}
 export function imageConfig(env=process.env) {
   requireValue(env.PRODUCT_IMAGE_UPLOAD_ENABLED==='true' && env.WECHAT_OPENAPI_ENABLED==='true','图片上传暂不可用，请联系掌柜配置存储',503);
   const environment=env.PRODUCT_IMAGE_ENV_ID || '',bucket=env.PRODUCT_IMAGE_BUCKET || '',region=env.PRODUCT_IMAGE_REGION || '';
@@ -35,7 +50,7 @@ export function imageConfig(env=process.env) {
 export class ProductImageStorage {
   constructor(private transport:typeof fetch=fetch) {}
   async put(key:string,bytes:Buffer,config:ReturnType<typeof imageConfig>):Promise<string> {
-    requireValue(/^products\/[a-f0-9]{64}\.jpg$/.test(key),'图片路径无效');
+    requireValue(/^(?:products|avatars)\/[a-f0-9]{64}\.jpg$/.test(key),'图片路径无效');
     const signal=AbortSignal.timeout(18000);
     const json=async(path:string,body?:unknown)=>{
       const response=await this.transport('http://api.weixin.qq.com'+path,{method:body?'POST':'GET',redirect:'error',signal,
@@ -87,5 +102,17 @@ export async function uploadProductImage(operator:number,requestId:unknown,value
       await conn.execute("UPDATE t_product_image SET state='READY',file_id=?,byte_size=?,width=?,height=? WHERE id=?",[fileId,image.bytes.length,image.width,image.height,row.id]);
       return {file_id:fileId,width:image.width,height:image.height,byte_size:image.bytes.length};
     });
+  } finally {inFlight--;}
+}
+export async function uploadUserAvatar(userId:number,value:unknown) {
+  const config=imageConfig();
+  requireValue(inFlight<2,'图片上传繁忙，请稍后重试',503);
+  inFlight++;
+  try {
+    const original=imageBytes(value),hash=createHash('sha256').update(original).digest('hex');
+    const key='avatars/'+createHash('sha256').update(userId+':'+hash).digest('hex')+'.jpg';
+    const image=await normalizeAvatarImage(original);
+    const fileId=await productImageStorage.put(key,image.bytes,config);
+    return {file_id:fileId,width:image.width,height:image.height,byte_size:image.bytes.length};
   } finally {inFlight--;}
 }

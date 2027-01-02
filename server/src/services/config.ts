@@ -9,6 +9,7 @@ export const DEFAULT_CONFIG: Record<string, string> = {
   SIGNIN_REWARD_POINTS: '10',
   RED_PACKET_MAX_DEDUCT_RATIO: '1.00', COMMISSION_RATE: '0.03',
   LOTTERY_ENABLED: '1',
+  RECHARGE_ENABLED: '0',
   LOTTERY_PRIZES: JSON.stringify(DEFAULT_LOTTERY_PRIZES),
   RECHARGE_TIERS: JSON.stringify(DEFAULT_RECHARGE_TIERS),
   DELIVERY_BASE_FEE: '3.00', DELIVERY_FREE_THRESHOLD: '38.00',
@@ -45,6 +46,7 @@ export function validateConfigs(input: unknown): Record<string, string> {
     if (key === 'REGISTER_BONUS_POINTS') requireValue(/^\d{1,5}$/.test(value) && Number(value) <= 10000, '注册赠送积分须为0至10000整数');
     if (key === 'SIGNIN_REWARD_POINTS') requireValue(/^\d{1,4}$/.test(value) && Number(value) <= 1000, '每日签到积分须为0至1000整数');
     if (key === 'LOTTERY_ENABLED') requireValue(['0', '1'].includes(value), '抽奖开关无效');
+    if (key === 'RECHARGE_ENABLED') requireValue(['0', '1'].includes(value), '储值充值开关无效');
     if (key === 'LOTTERY_PRIZES') {
       const prizes = parseLotteryPrizes(value);
       result[key] = JSON.stringify(prizes);

@@ -184,10 +184,11 @@ test('ER_DUP_ENTRY from database unique constraint is translated to 409 business
   }
 });
 
-test('getOrCreateCurrentUser omits internal bound_phone helper column', async () => {
+test('getOrCreateCurrentUser omits internal bound_phone helper column and sanitizes legacy temp avatar URLs', async () => {
   const h = createHarness([
     {
       id: 1, openid: 'wx-1', phone: '13800138000', nickname: '测试',
+      avatar_url: 'wxfile://tmp/old-avatar.png',
       member_source: 'FREE', forfeited_red_rewards: 0,
       red_packet_points: 0, wallet_balance: 0, total_consume_amount: 0
     }
@@ -197,7 +198,34 @@ test('getOrCreateCurrentUser omits internal bound_phone helper column', async ()
     await userCtrl.getOrCreateCurrentUser(ctx);
     assert.equal(ctx.body.code, 0);
     assert.equal(ctx.body.data.phone, '13800138000');
+    assert.equal(ctx.body.data.avatar_url, '');
     assert.equal('bound_phone' in ctx.body.data, false);
+  } finally {
+    h.restore();
+  }
+});
+
+test('updateProfile and activateFreeMembership reject temporary local avatar paths and accept cloud/https URLs', async () => {
+  const h = createHarness([
+    { id: 1, openid: 'wx-1', phone: '', nickname: '用户1', avatar_url: '', is_member: 0, register_bonus_granted: 0 }
+  ]);
+  try {
+    for (const badAvatar of ['wxfile://tmp_123.jpg', 'http://tmp/avatar.jpg', 'http://example.com/a.jpg']) {
+      await assert.rejects(
+        () => userCtrl.updateProfile(makeCtx(1, { avatar_url: badAvatar })),
+        err => err.status === 400 && /云端图片地址/.test(err.message)
+      );
+      await assert.rejects(
+        () => userCtrl.activateFreeMembership(makeCtx(1, { phone: '13800138001', avatar_url: badAvatar })),
+        err => err.status === 400 && /云端图片地址/.test(err.message)
+      );
+    }
+
+    await userCtrl.updateProfile(makeCtx(1, { avatar_url: 'cloud://env.bucket/avatars/' + 'a'.repeat(64) + '.jpg' }));
+    assert.ok(h.users[0].avatar_url.startsWith('cloud://'));
+
+    await userCtrl.activateFreeMembership(makeCtx(1, { phone: '13800138001', avatar_url: 'https://example.com/avatar.jpg' }));
+    assert.equal(h.users[0].avatar_url, 'https://example.com/avatar.jpg');
   } finally {
     h.restore();
   }

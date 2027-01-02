@@ -1,6 +1,7 @@
 <!-- miniprogram/pages/admin/admin.wxml -->
 <view class="container {{activeTab === 'settings' && configLoaded && configDirty ? 'has-sticky-bar' : ''}}">
  <dev-banner />
+ <privacy-popup />
 
   <!-- 1. 顶部工坊运营概要 -->
   <view class="admin-header-card">
@@ -632,6 +633,10 @@
           <text class="config-desc">中奖率由各奖项权重自动按比例换算，单个奖项最高 10000 积分。</text>
         </view>
 
+        <view class="config-row-between">
+          <text class="config-title">开启会员储值充值（需具备预付卡资质）</text>
+          <switch disabled="{{configLoading || configSaving}}" checked="{{config.RECHARGE_ENABLED === '1'}}" color="#C84E16" bindchange="onRechargeEnabled" />
+        </view>
         <view class="config-block">
           <view class="config-label-row">
             <text class="config-title">固定充值档位 (1~6档)</text>

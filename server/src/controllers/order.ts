@@ -9,6 +9,7 @@ import * as orders from '../services/orders';
 import { recordRechargePaid } from '../services/recharge';
 import { readCapacity } from '../services/capacity';
 import { activitySnapshot } from '../services/activity';
+import { shippingSyncEnabled, markOrderShippingPending, syncOrderShipping } from '../services/wechat-shipping';
 
 export async function getBatches(ctx: Context) {
   const config = await getConfigs();
@@ -65,16 +66,36 @@ export async function dispatchDelivery(ctx: Context) {
   const body=ctx.request.body as any, config=await getConfigs();
   const date=body.batch_date || chinaDate(), time=body.batch_time || config.BATCH_SCHEDULE_TIME;
   requireValue(date===chinaDate() && /^\d{2}:\d{2}$/.test(time), '只能处理今日指定批次',409);
-  const params: any[]=[config.DELIVERY_PERSON_NAME,config.DELIVERY_PERSON_PHONE,date,time];
-  let sql="UPDATE t_order SET order_status=30,dispatched_time=NOW(),delivery_person_name=?,delivery_person_phone=? WHERE payment_state='PAID' AND order_status=20 AND delivery_type=1 AND batch_date=? AND batch_time=?";
-  if(body.order_id) {sql+=' AND id=?';params.push(positiveId(body.order_id));}
-  const result: any=await query(sql,params);
+  const filterParams: any[]=[date,time];
+  let filterSql="payment_state='PAID' AND order_status=20 AND delivery_type=1 AND batch_date=? AND batch_time=?";
+  if(body.order_id) {filterSql+=' AND id=?';filterParams.push(positiveId(body.order_id));}
+  const syncOn = shippingSyncEnabled();
+  const result: any = await query(
+    syncOn
+      ? `UPDATE t_order SET order_status=30,dispatched_time=NOW(),delivery_person_name=?,delivery_person_phone=?,shipping_sync_state=IF(transaction_id IS NOT NULL AND pay_amount>0 AND shipping_sync_state='NONE','PENDING',shipping_sync_state) WHERE ${filterSql}`
+      : `UPDATE t_order SET order_status=30,dispatched_time=NOW(),delivery_person_name=?,delivery_person_phone=? WHERE ${filterSql}`,
+    [config.DELIVERY_PERSON_NAME,config.DELIVERY_PERSON_PHONE,...filterParams]
+  );
   requireValue(result.affectedRows,'没有可发车的今日自送订单',409);
+  if (syncOn) {
+    const syncFilter = body.order_id ? 'AND id=?' : '';
+    const syncParams = body.order_id ? [date, time, positiveId(body.order_id)] : [date, time];
+    const pendingRows: any = await query(
+      `SELECT id FROM t_order WHERE payment_state='PAID' AND order_status=30 AND delivery_type=1 AND batch_date=? AND batch_time=? AND shipping_sync_state='PENDING' ${syncFilter}`,
+      syncParams
+    );
+    await Promise.allSettled(pendingRows.map((row: any) => syncOrderShipping(row.id)));
+  }
   ctx.body={code:0,msg:`已发车${result.affectedRows}笔自送订单`};
 }
 export async function readyPickup(ctx: Context) {
-  const result: any=await query("UPDATE t_order SET order_status=25 WHERE id=? AND payment_state='PAID' AND order_status=20 AND delivery_type=2 AND batch_date=?",[positiveId((ctx.request.body as any).order_id),chinaDate()]);
+  const orderId = positiveId((ctx.request.body as any).order_id);
+  const result: any=await query("UPDATE t_order SET order_status=25 WHERE id=? AND payment_state='PAID' AND order_status=20 AND delivery_type=2 AND batch_date=?",[orderId,chinaDate()]);
   requireValue(result.affectedRows,'订单尚未付款、不是今日自提或已经处理',409);
+  if (shippingSyncEnabled()) {
+    await markOrderShippingPending([orderId]);
+    await syncOrderShipping(orderId);
+  }
   ctx.body={code:0,msg:'已标记可取餐'};
 }
 async function attachDetails(list: any[]) {

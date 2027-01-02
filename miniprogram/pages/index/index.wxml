@@ -2,6 +2,7 @@
 <!-- miniprogram/pages/index/index.wxml -->
 <view class="container">
  <dev-banner />
+ <privacy-popup />
 
   <!-- 1. 头部一体化卡片 -->
   <view class="header-unified-card">

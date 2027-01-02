@@ -29,6 +29,7 @@ INSERT INTO `t_system_config` (`config_key`, `config_value`, `remark`) VALUES
 ('RED_PACKET_MAX_DEDUCT_RATIO', '1.00', '红包积分单笔订单最高抵扣货款比例(0.00~1.00，默认1.00全额抵扣)'),
 ('COMMISSION_RATE', '0.03', '新会员消费实付款给推荐人的返佣比例(默认3%)'),
 ('LOTTERY_ENABLED', '1', '每月抽奖活动开关：1开启，0关闭'),
+('RECHARGE_ENABLED', '0', '会员储值充值开关：1开启，0关闭（需具备预付卡资质后开启）'),
 ('LOTTERY_PRIZES', '[{"name":"谢谢参与","points":0,"weight":30},{"name":"5积分","points":5,"weight":35},{"name":"10积分","points":10,"weight":20},{"name":"20积分","points":20,"weight":10},{"name":"50积分","points":50,"weight":4},{"name":"100积分","points":100,"weight":1}]', '每月抽奖奖项与权重配置JSON'),
 ('RECHARGE_TIERS', '[{"id":"t1","amount":"50.00","bonus_points":50,"label":"充50元送50积分"},{"id":"t2","amount":"100.00","bonus_points":120,"label":"充100元送120积分"},{"id":"t3","amount":"200.00","bonus_points":280,"label":"充200元送280积分"},{"id":"t4","amount":"500.00","bonus_points":800,"label":"充500元送800积分"}]', '固定充值档位配置JSON'),
 ('DELIVERY_BASE_FEE', '3.00', '作坊本地配送基础费用(元)'),
@@ -89,15 +90,15 @@ CREATE TABLE `t_product` (
   `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='卤味商品主表';
 
-INSERT INTO `t_product` (`title`, `cover_img`, `category_id`, `category_name`, `intro`, `badge`, `origin_price`, `member_price`, `status`, `sort_order`) VALUES
-('古法五香酱卤牛肉 (半斤装)', 'https://images.unsplash.com/photo-1544025162-d76694265947?w=400&q=80', 1, '招牌必吃', '老卤慢煨6小时，肉香紧实纹理清晰，切片直接下酒', '传统柴火', 48.00, 42.00, 1, 100),
-('秘制甜辣鸭翅中 (8只份装)', 'https://images.unsplash.com/photo-1527477321055-43615b62e739?w=400&q=80', 1, '招牌必吃', '微甜带辣，外皮胶质浓郁连骨头都有味，现捞出锅', '今日现出', 30.00, 26.80, 1, 95),
-('招牌陈皮酱香牛腱子 (半斤装)', 'https://images.unsplash.com/photo-1544025162-d76694265947?w=400&q=80', 2, '秘制酱牛肉', '精选牛腱芯，肉筋花纹清晰如大理石，陈皮提鲜回甘', '金牌牛腱', 52.00, 45.80, 1, 90),
-('慢煨软糯酱牛筋 (四两装)', 'https://images.unsplash.com/photo-1544025162-d76694265947?w=400&q=80', 2, '秘制酱牛肉', '晶莹剔透，满满胶原蛋白，软烂弹牙入口即化', '老卤胶质', 46.00, 40.00, 1, 85),
-('香辣老卤鸭锁骨 (5大块)', 'https://images.unsplash.com/photo-1527477321055-43615b62e739?w=400&q=80', 3, '麻辣鸭副件', '肉质酥软入骨，浓香微麻，追剧下酒停不下来', '下酒神品', 22.00, 19.00, 1, 80),
-('绝味香卤鸭掌 (8只装)', 'https://images.unsplash.com/photo-1527477321055-43615b62e739?w=400&q=80', 3, '麻辣鸭副件', '皮脆筋道，鲜香微辣，嚼劲十足越啃越香', '经典回购', 25.00, 22.00, 1, 75),
-('爽口双拼素菜 (卤藕片+海带结)', 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400&q=80', 4, '爽脆下酒菜', '现捞红油凉拌，爽口解腻佐餐必备，香脆开胃', '现拌素味', 12.00, 10.50, 1, 70),
-('临安香卤高山笋尖 (特制份装)', 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400&q=80', 4, '爽脆下酒菜', '采自临安天目山优质高山鲜笋，鲜嫩无渣吸饱卤汁', '山野鲜捞', 15.00, 13.00, 1, 65);
+INSERT INTO `t_product` (`title`, `cover_img`, `category_id`, `category_name`, `intro`, `badge`, `origin_price`, `member_price`, `status`, `stock_qty`, `sort_order`) VALUES
+('古法五香酱卤牛肉 (半斤装)', '', 1, '招牌必吃', '老卤慢煨6小时，肉香紧实纹理清晰，切片直接下酒', '传统柴火', 48.00, 42.00, 1, 20, 100),
+('秘制甜辣鸭翅中 (8只份装)', '', 1, '招牌必吃', '微甜带辣，外皮胶质浓郁连骨头都有味，现捞出锅', '今日现出', 30.00, 26.80, 1, 20, 95),
+('招牌陈皮酱香牛腱子 (半斤装)', '', 2, '秘制酱牛肉', '精选牛腱芯，肉筋花纹清晰如大理石，陈皮提鲜回甘', '金牌牛腱', 52.00, 45.80, 1, 20, 90),
+('慢煨软糯酱牛筋 (四两装)', '', 2, '秘制酱牛肉', '晶莹剔透，满满胶原蛋白，软烂弹牙入口即化', '老卤胶质', 46.00, 40.00, 1, 20, 85),
+('香辣老卤鸭锁骨 (5大块)', '', 3, '麻辣鸭副件', '肉质酥软入骨，浓香微麻，追剧下酒停不下来', '下酒神品', 22.00, 19.00, 1, 20, 80),
+('绝味香卤鸭掌 (8只装)', '', 3, '麻辣鸭副件', '皮脆筋道，鲜香微辣，嚼劲十足越啃越香', '经典回购', 25.00, 22.00, 1, 20, 75),
+('爽口双拼素菜 (卤藕片+海带结)', '', 4, '爽脆下酒菜', '现捞红油凉拌，爽口解腻佐餐必备，香脆开胃', '现拌素味', 12.00, 10.50, 1, 20, 70),
+('临安香卤高山笋尖 (特制份装)', '', 4, '爽脆下酒菜', '采自临安天目山优质高山鲜笋，鲜嫩无渣吸饱卤汁', '山野鲜捞', 15.00, 13.00, 1, 20, 65);
 
 -- ----------------------------
 -- 4. 商品实拍图上传记录表
@@ -214,6 +215,9 @@ CREATE TABLE `t_order` (
   `refund_error` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '退款失败原因',
   `refund_origin_status` INT NULL COMMENT '发起退款前的订单状态',
   `refund_reason` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '退款原因',
+  `shipping_sync_state` VARCHAR(16) NOT NULL DEFAULT 'NONE' COMMENT '微信发货上报状态：NONE未触发/PENDING待上报/SYNCED已上报/SKIPPED无需上报',
+  `shipping_sync_error` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '发货上报最近错误提示',
+  `shipping_synced_at` DATETIME NULL COMMENT '微信发货上报成功时间',
   `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
   `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -225,7 +229,8 @@ CREATE TABLE `t_order` (
   INDEX `idx_batch` (`batch_date`, `batch_time`, `delivery_type`, `order_status`),
   INDEX `idx_expiry` (`order_status`, `expires_at`),
   INDEX `idx_payment_booked` (`pay_time`, `payment_state`),
-  INDEX `idx_refund_booked` (`closed_time`, `payment_state`)
+  INDEX `idx_refund_booked` (`closed_time`, `payment_state`),
+  INDEX `idx_shipping_sync` (`shipping_sync_state`, `id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单主表';
 
 -- ----------------------------
@@ -473,5 +478,15 @@ CREATE TABLE `t_admin_activity` (
   `support_id` BIGINT NULL,
   `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='掌柜履约与售后动态流表';
+
+-- ----------------------------
+-- 22. 数据库迁移记录表
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `t_schema_migration` (
+  `name` VARCHAR(200) PRIMARY KEY,
+  `checksum` CHAR(64) NOT NULL,
+  `state` VARCHAR(16) NOT NULL,
+  `applied_time` DATETIME NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据库迁移记录表';
 
 SET FOREIGN_KEY_CHECKS = 1;

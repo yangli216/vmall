@@ -108,6 +108,7 @@ export async function getRechargeTiers(ctx: Context) {
     code: 0,
     msg: 'ok',
     data: {
+      enabled: config.RECHARGE_ENABLED === '1',
       tiers,
       wallet_balance: yuan(fen(users[0]?.wallet_balance || 0)),
       normal_points: Number(users[0]?.normal_points || 0),

@@ -1,6 +1,7 @@
 <!-- miniprogram/pages/member/member.wxml -->
 <view class="container">
   <dev-banner />
+  <privacy-popup />
   <view wx:if="{{localDevelopment}}" class="test-account-panel">
     <view>测试账户的余额、订单和支付均为联调数据</view>
     <view class="test-account-actions">
@@ -16,7 +17,7 @@
     <view class="card-top">
       <view class="user-meta-pack">
         <view class="avatar-wrap" bindtap="onAvatarSecretTap">
-          <image class="avatar-img" src="{{userInfo.avatar_url || '/images/logo/logo-avatar-180.png'}}" mode="aspectFill"></image>
+          <image class="avatar-img" src="{{userInfo.avatar_url || '/images/logo/logo-avatar-180.png'}}" mode="aspectFill" binderror="onAvatarImageError"></image>
           <view wx:if="{{isMember}}" class="vip-crown-badge"><image class="svg-ico-xs" src="/images/icons/crown.svg" mode="aspectFit" /></view>
         </view>
         <view class="user-text-info">
@@ -120,7 +121,7 @@
         <text class="point-unit">分</text>
       </view>
       <view class="point-rule-tip">
-        有效货款每¥1赠1分，签到/抽奖/充值可获积分；100分抵¥5
+        有效货款每¥1赠1分，签到/抽奖{{rechargeEnabled ? '/充值' : ''}}可获积分；100分抵¥5
       </view>
       <view class="point-rule-tip" wx:if="{{userInfo.normal_points_debt > 0}}">退款已用奖励待抵回 {{userInfo.normal_points_debt}} 分，后续赠分先抵回</view>
     </view>
@@ -142,7 +143,7 @@
   </view>
 
   <!-- 3.5 储值余额与固定档位充值 -->
-  <view class="wallet-recharge-card">
+  <view class="wallet-recharge-card" wx:if="{{rechargeEnabled || hasWalletBalance}}">
     <view class="wallet-left" bindtap="showAccountFlows">
       <view class="wallet-label-row">
         <image class="svg-ico-sm" src="/images/icons/wallet.svg" mode="aspectFit" />
@@ -150,9 +151,9 @@
         <text class="wallet-tag">下单可抵扣</text>
       </view>
       <view class="wallet-amount-val">¥{{userInfo.wallet_balance || '0.00'}}</view>
-      <view class="wallet-sub-tip">固定档位充值立赠普通积分</view>
+      <view class="wallet-sub-tip">{{rechargeEnabled ? '固定档位充值立赠普通积分' : '结算下单时可直接抵扣货款'}}</view>
     </view>
-    <button class="btn-recharge-entry btn-press" bindtap="openRechargeModal">{{!isMember ? '注册后充值 ›' : '充值送积分 ›'}}</button>
+    <button wx:if="{{rechargeEnabled}}" class="btn-recharge-entry btn-press" bindtap="openRechargeModal">{{!isMember ? '注册后充值 ›' : '充值送积分 ›'}}</button>
   </view>
 
   <!-- 会员专属：推荐好友快捷卡片 (支持转发微信好友与朋友圈) -->

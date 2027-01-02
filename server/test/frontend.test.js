@@ -777,12 +777,13 @@ test('admin manages product categories dynamically and index page syncs remote c
 
 test('member registration requires phone, supports WeChat phone auth, monthly lottery and fixed-tier recharge', async () => {
  const calls = [], toasts = [];
- let registered = false;
+ let registered = false, rechargeEnabled = '0';
  const { page } = loadPage('member', {
   api: async (path, method, body) => {
    calls.push({ path, method, body });
    if (path === '/api/user/info') return { nickname: '新客', avatar_url: '', phone: registered ? '13800138000' : '', is_member: registered ? 1 : 0, normal_points: registered ? 20 : 0, red_packet_points: '0.00', wallet_balance: '0.00', total_consumption: '0.00' };
-   if (path === '/api/config/all') return { MEMBER_ENTRY_MODE: 'FREE', MEMBER_ENTRY_THRESHOLD: '68.00', REGISTER_BONUS_POINTS: '20' };
+   if (path === '/api/config/all') return { MEMBER_ENTRY_MODE: 'FREE', MEMBER_ENTRY_THRESHOLD: '68.00', REGISTER_BONUS_POINTS: '20', RECHARGE_ENABLED: rechargeEnabled };
+   if (path === '/api/user/avatar') throw new Error('图片上传暂不可用');
    if (path === '/api/lottery/status') return { enabled: true, draw_month: '2026-12', has_drawn: false, drawn_record: null, prizes: [{ index: 0, name: '5积分', points: 5, probability: 50 }, { index: 1, name: '20积分', points: 20, probability: 50 }] };
    if (path === '/api/user/wx-phone') return { phone: '13800138000' };
    if (path === '/api/user/activate-free') { registered = true; return { is_member: 1, phone: body.phone, bonus_points: 20 }; }
@@ -803,9 +804,19 @@ test('member registration requires phone, supports WeChat phone auth, monthly lo
  assert.equal(page.data.showProfileModal, true);
  assert.equal(page.data.showLotteryModal, false);
  page.closeProfileModal();
+ // Recharge disabled by default for safe review
+ await page.openRechargeModal();
+ assert.equal(page.data.showProfileModal, false);
+ assert.equal(page.data.showRechargeModal, false);
+ assert.match(toasts[toasts.length - 1], /暂未开放/);
+ // Re-enable recharge and verify guest gating + flow
+ rechargeEnabled = '1';
+ await page.loadData();
+ assert.equal(page.data.rechargeEnabled, true);
  await page.openRechargeModal();
  assert.equal(page.data.showProfileModal, true);
  assert.equal(page.data.showRechargeModal, false);
+ page.closeProfileModal();
 
  page.openRegisterModal();
  await page.submitProfileAndRegister();
@@ -814,8 +825,12 @@ test('member registration requires phone, supports WeChat phone auth, monthly lo
 
  await page.onGetPhoneNumber({ detail: { code: 'wx_phone_code_1' } });
  assert.equal(page.data.editPhone, '13800138000');
+ // Local wxfile avatar must never be sent to backend if upload is unavailable
+ page.setData({ editAvatarUrl: 'wxfile://tmp_local.jpg' });
  await page.submitProfileAndRegister();
- assert.ok(calls.some(c => c.path === '/api/user/activate-free' && c.body.phone === '13800138000'));
+ const activateCall = calls.find(c => c.path === '/api/user/activate-free');
+ assert.ok(activateCall && activateCall.body.phone === '13800138000');
+ assert.equal(activateCall.body.avatar_url, undefined);
  assert.match(toasts[toasts.length - 1], /20积分/);
 
  await page.openLotteryModal();
@@ -854,12 +869,14 @@ test('admin visual editors update lottery weights, recharge tiers and register b
  assert.equal(page.data.rechargeTiers.length, 4);
  page.onConfigInput({ currentTarget: { dataset: { field: 'REGISTER_BONUS_POINTS' } }, detail: { value: '35' } });
  page.onConfigInput({ currentTarget: { dataset: { field: 'SIGNIN_REWARD_POINTS' } }, detail: { value: '18' } });
+ page.onRechargeEnabled({ detail: { value: true } });
  page.onLotteryPrizeInput({ currentTarget: { dataset: { index: 0, field: 'weight' } }, detail: { value: '60' } });
  page.onRechargeTierInput({ currentTarget: { dataset: { index: 0, field: 'bonus_points' } }, detail: { value: '80' } });
  await page.saveAllConfigs();
  assert.equal(saved.length, 1);
  assert.equal(saved[0].configs.REGISTER_BONUS_POINTS, '35');
  assert.equal(saved[0].configs.SIGNIN_REWARD_POINTS, '18');
+ assert.equal(saved[0].configs.RECHARGE_ENABLED, '1');
  assert.equal(JSON.parse(saved[0].configs.LOTTERY_PRIZES)[0].weight, 60);
  assert.equal(JSON.parse(saved[0].configs.RECHARGE_TIERS)[0].bonus_points, 80);
 });

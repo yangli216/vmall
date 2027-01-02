@@ -11,6 +11,7 @@ import { paymentProvider } from './payment-provider';
 import { reserveCapacity, releaseCapacity } from './capacity';
 import { recordActivity } from './activity';
 import { reconcileRecharges } from './recharge';
+import { shippingSyncEnabled, markOrderShippingPending, syncOrderShipping, reconcilePendingShippings } from './wechat-shipping';
 
 export async function lockedOrder(conn: PoolConnection, id: number) {
   const [rows]: any = await conn.execute('SELECT * FROM t_order WHERE id = ? FOR UPDATE', [id]);
@@ -264,6 +265,10 @@ export async function complete(id: number, user: any, pickupCode?: unknown, deli
     const note=source==='ADMIN_DELIVERY' ? (deliveryConfirmation!.note as string).trim() : source==='ADMIN_PICKUP' ? '掌柜核验自提码后交付餐品' : '顾客确认收到餐品';
     await conn.execute('UPDATE t_order SET order_status=40,completed_time=NOW(),earned_normal_points=?,completed_by=?,completion_source=?,completion_note=? WHERE id=?', [earned,user.id,source,note,id]);
   });
+  if (shippingSyncEnabled()) {
+    await markOrderShippingPending([id]);
+    await syncOrderShipping(id);
+  }
 }
 let reconciliationRunning = false;
 let expiryCursor=0,refundCursor=0;
@@ -286,5 +291,6 @@ export async function reconcileOrders() {
     const refunds=await reconciliationBatch("order_status=70 AND payment_state='REFUNDING'",refundCursor);
     for (const order of refunds){refundCursor=order.id;await processRefund(order.id);}
     await reconcileRecharges();
+    await reconcilePendingShippings();
   } finally { reconciliationRunning = false; }
 }

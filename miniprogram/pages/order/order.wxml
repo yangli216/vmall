@@ -1,5 +1,6 @@
 <view class="container">
   <dev-banner />
+  <privacy-popup />
 
   <!-- 1. 顶部标题与轻量刷新 -->
   <view class="page-heading">

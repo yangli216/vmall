@@ -50,7 +50,11 @@
       }
     ]
   },
-  "usingComponents": {"dev-banner":"/components/dev-banner/dev-banner"},
+  "usingComponents": {
+    "dev-banner": "/components/dev-banner/dev-banner",
+    "privacy-popup": "/components/privacy-popup/privacy-popup"
+  },
+  "__usePrivacyCheck__": true,
   "permission": {
     "scope.userLocation": {
       "desc": "你的位置信息将用于快速定位并选择配送地址"
